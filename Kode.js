@@ -7,6 +7,7 @@ const SPREADSHEET_ID = SpreadsheetApp.getActiveSpreadsheet().getId();
 const SHEET_TRANSAKSI = "Transaksi";
 const SHEET_PENGATURAN = "Pengaturan";
 const APP_PIN = "123456"; // Default PIN, in real-world you can pull this from Pengaturan sheet
+const DEFAULT_FAVICON_URL = "https://cdn-icons-png.flaticon.com/128/584/584026.png";
 
 /**
  * 1. Fungsi Wajib `doGet` untuk render HTML
@@ -14,10 +15,12 @@ const APP_PIN = "123456"; // Default PIN, in real-world you can pull this from P
 function doGet(e) {
   // Merender file index.html sebagai tampilan web
   const template = HtmlService.createTemplateFromFile('index');
+  const savedFavicon = getFaviconUrl();
+  const gasFavicon = /^https?:\/\//i.test(savedFavicon) ? savedFavicon : DEFAULT_FAVICON_URL;
   return template.evaluate()
     .setTitle('Dompet Kasbon')
-    .setFaviconUrl('https://cdn-icons-png.flaticon.com/128/584/584026.png') 
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no')
+    .setFaviconUrl(gasFavicon)
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1.0')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
@@ -170,7 +173,62 @@ function changePin(oldPin, newPin) {
 }
 
 /**
- * 7. HTTP JSON API untuk frontend eksternal (Vercel / web statis)
+ * 7. Pengaturan Favicon (Tersimpan di Sheet Pengaturan dengan key FAVICON_URL)
+ */
+function isValidFaviconUrl_(url) {
+  if (url === "") return true;
+  if (/^https?:\/\/\S+$/i.test(url) && url.length <= 2048) return true;
+  if (/^data:image\/(png|jpeg|jpg|webp|x-icon|vnd\.microsoft\.icon|gif);base64,[A-Za-z0-9+/=]+$/i.test(url) && url.length <= 30000) {
+    return true;
+  }
+  return false;
+}
+
+function getFaviconUrl() {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(SHEET_PENGATURAN);
+  if (!sheet) return DEFAULT_FAVICON_URL;
+  const data = sheet.getDataRange().getValues();
+  for (let i = 1; i < data.length; i++) {
+    if (data[i][0] === "FAVICON_URL") {
+      const val = String(data[i][1] || "").trim();
+      return val || DEFAULT_FAVICON_URL;
+    }
+  }
+  return DEFAULT_FAVICON_URL;
+}
+
+function updateFavicon(newUrl) {
+  const val = String(newUrl || "").trim();
+  if (!isValidFaviconUrl_(val)) {
+    throw new Error("Format favicon tidak valid. Gunakan URL http(s) atau unggah gambar PNG/JPG/WebP/ICO.");
+  }
+
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(SHEET_PENGATURAN);
+  const data = sheet.getDataRange().getValues();
+  let targetRow = -1;
+
+  for (let i = 1; i < data.length; i++) {
+    if (data[i][0] === "FAVICON_URL") {
+      targetRow = i + 1;
+      break;
+    }
+  }
+
+  if (targetRow !== -1) {
+    sheet.getRange(targetRow, 2).setValue(val);
+  } else {
+    sheet.appendRow(["FAVICON_URL", val]);
+  }
+
+  return {
+    status: "success",
+    faviconUrl: val || DEFAULT_FAVICON_URL,
+    message: "Favicon berhasil diperbarui!"
+  };
+}
+
+/**
+ * 8. HTTP JSON API untuk frontend eksternal (Vercel / web statis)
  * Memakai Content-Type text/plain dari browser agar tidak memicu CORS preflight
  */
 function jsonResponse_(payload) {
@@ -185,6 +243,10 @@ function doPost(e) {
     const body = JSON.parse(raw);
     const action = String(body.action || "");
     const pin = String(body.pin || "");
+
+    if (action === "getFavicon") {
+      return jsonResponse_({ ok: true, data: { faviconUrl: getFaviconUrl() } });
+    }
 
     if (action === "verifyPin") {
       return jsonResponse_({ ok: true, data: verifyPin(pin) });
@@ -222,6 +284,13 @@ function doPost(e) {
         return jsonResponse_({ ok: false, error: "PIN baru harus terdiri dari 6 angka." });
       }
       return jsonResponse_({ ok: true, data: changePin(oldPin, newPin) });
+    }
+
+    if (action === "updateFavicon") {
+      if (!verifyPin(pin)) {
+        return jsonResponse_({ ok: false, error: "PIN tidak valid atau sesi berakhir." });
+      }
+      return jsonResponse_({ ok: true, data: updateFavicon(body.faviconUrl) });
     }
 
     return jsonResponse_({ ok: false, error: "Aksi tidak dikenali." });

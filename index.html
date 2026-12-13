@@ -5,6 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dompet Kasbon</title>
+    <link id="app-favicon" rel="icon" href="https://cdn-icons-png.flaticon.com/128/584/584026.png">
+    <link id="app-apple-icon" rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/128/584/584026.png">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -910,6 +912,21 @@
                                 <i class="fa-solid fa-chevron-right text-xs text-muted shrink-0" aria-hidden="true"></i>
                             </button>
 
+                            <button type="button" onclick="promptEditFavicon()"
+                                class="w-full px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-canvas active:bg-brand-mist transition-colors text-left min-h-[52px]">
+                                <span class="flex items-center gap-3 min-w-0">
+                                    <span class="w-9 h-9 rounded-xl bg-brand-soft text-brand flex items-center justify-center shrink-0 overflow-hidden">
+                                        <img id="profile-favicon-preview" src="https://cdn-icons-png.flaticon.com/128/584/584026.png"
+                                            width="22" height="22" alt="Ikon favicon aktif" class="w-5 h-5 rounded object-contain">
+                                    </span>
+                                    <span class="min-w-0">
+                                        <span class="block text-sm font-semibold text-ink">Ubah Favicon</span>
+                                        <span class="block text-xs text-muted">Atur ikon tab browser aplikasi</span>
+                                    </span>
+                                </span>
+                                <i class="fa-solid fa-chevron-right text-xs text-muted shrink-0" aria-hidden="true"></i>
+                            </button>
+
                             <button type="button" onclick="fetchTransactions()"
                                 class="w-full px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-canvas active:bg-brand-mist transition-colors text-left min-h-[52px]">
                                 <span class="flex items-center gap-3 min-w-0">
@@ -1060,7 +1077,10 @@
     <!-- ==================== JAVASCRIPT LOGIC ==================== -->
     <script>
         const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxsBXHDqW5TJOL5zC14YqN4f7Ja0CTacVVIxdsIw0D3p_5WkCbI4zrvxtDQqsqghVyh/exec';
+        const DEFAULT_FAVICON_URL = 'https://cdn-icons-png.flaticon.com/128/584/584026.png';
+        const FAVICON_CACHE_KEY = 'dompet_kasbon_favicon';
 
+        let currentFaviconUrl = DEFAULT_FAVICON_URL;
         let transactions = [];
         let sessionPin = '';
         let activeTab = 'home';
@@ -1085,6 +1105,8 @@
                     else if (action === 'getTransactions') runner.getTransactions();
                     else if (action === 'saveTransaction') runner.saveTransaction(payload.type, payload.date, payload.note, payload.amount);
                     else if (action === 'changePin') runner.changePin(payload.oldPin, payload.newPin);
+                    else if (action === 'getFavicon') runner.getFaviconUrl();
+                    else if (action === 'updateFavicon') runner.updateFavicon(payload.faviconUrl);
                     else reject(new Error('Aksi tidak dikenali.'));
                 });
             }
@@ -1109,6 +1131,7 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('tx_date').valueAsDate = new Date();
+            initFavicon();
 
             const pinInput = document.getElementById('pin-input');
             pinInput.addEventListener('input', () => {
@@ -1982,6 +2005,172 @@
                     })
                     .catch(err => {
                         Swal.fire('Gagal', err && err.message ? err.message : 'Tidak dapat mengubah PIN.', 'error');
+                    });
+            }
+        }
+
+        // --- Favicon Management ---
+        function applyFavicon(url) {
+            const safeUrl = (url && typeof url === 'string' && url.trim()) ? url.trim() : DEFAULT_FAVICON_URL;
+            currentFaviconUrl = safeUrl;
+
+            // Replace link element to force browser tab icon refresh immediately
+            const oldLink = document.getElementById('app-favicon');
+            const newLink = document.createElement('link');
+            newLink.id = 'app-favicon';
+            newLink.rel = 'icon';
+            newLink.href = safeUrl;
+            if (oldLink && oldLink.parentNode) oldLink.parentNode.replaceChild(newLink, oldLink);
+            else document.head.appendChild(newLink);
+
+            const appleLink = document.getElementById('app-apple-icon');
+            if (appleLink) appleLink.href = safeUrl;
+
+            const preview = document.getElementById('profile-favicon-preview');
+            if (preview) preview.src = safeUrl;
+
+            try {
+                localStorage.setItem(FAVICON_CACHE_KEY, safeUrl);
+            } catch (_) {
+                // Ignore storage quota / private mode restrictions
+            }
+        }
+
+        function initFavicon() {
+            try {
+                const cached = localStorage.getItem(FAVICON_CACHE_KEY);
+                if (cached) applyFavicon(cached);
+            } catch (_) {}
+
+            callGas('getFavicon')
+                .then(res => {
+                    const url = typeof res === 'string' ? res : (res && res.faviconUrl);
+                    if (url) applyFavicon(url);
+                })
+                .catch(() => {
+                    // Keep cached or default favicon if offline
+                });
+        }
+
+        function resizeImageToFaviconDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('File bukan gambar yang valid.'));
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = 64;
+                        canvas.height = 64;
+                        const ctx = canvas.getContext('2d');
+                        const side = Math.min(img.width, img.height);
+                        const sx = (img.width - side) / 2;
+                        const sy = (img.height - side) / 2;
+                        ctx.drawImage(img, sx, sy, side, side, 0, 0, 64, 64);
+                        resolve(canvas.toDataURL('image/png'));
+                    };
+                    img.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function promptEditFavicon() {
+            if (typeof Swal === 'undefined') return;
+
+            let draftFavicon = currentFaviconUrl;
+            const initialInputVal = /^https?:\/\//i.test(currentFaviconUrl) ? currentFaviconUrl : '';
+
+            const { value: selectedFavicon } = await Swal.fire({
+                title: 'Ubah Favicon Aplikasi',
+                html: `
+                    <div style="display:flex;flex-direction:column;align-items:center;gap:12px;text-align:left;">
+                        <div style="width:64px;height:64px;border-radius:16px;background:#F3F4F8;border:1.5px solid #E4E6EE;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+                            <img id="swal-favicon-preview" src="${escapeHTML(currentFaviconUrl)}" width="44" height="44" alt="Pratinjau favicon" style="width:44px;height:44px;object-fit:contain;border-radius:8px;">
+                        </div>
+                        <div style="width:100%;">
+                            <label for="swal-favicon-url" style="display:block;font-size:12px;font-weight:600;color:#404040;margin-bottom:6px;">URL Gambar Favicon</label>
+                            <input id="swal-favicon-url" type="url" value="${escapeHTML(initialInputVal)}" placeholder="https://contoh.com/icon.png"
+                                class="swal2-input" style="width:100%;margin:0;font-size:13px;padding:0 12px;">
+                        </div>
+                        <div style="width:100%;">
+                            <label for="swal-favicon-file" style="display:block;font-size:12px;font-weight:600;color:#404040;margin-bottom:6px;">Atau unggah gambar (otomatis 64x64 px)</label>
+                            <input id="swal-favicon-file" type="file" accept="image/png,image/jpeg,image/webp,image/x-icon,image/gif"
+                                style="width:100%;font-size:12px;color:#5C606B;background:#F3F4F8;border:1.5px solid #E4E6EE;border-radius:12px;padding:10px 12px;cursor:pointer;">
+                        </div>
+                        <button type="button" id="swal-favicon-reset"
+                            style="align-self:flex-start;background:transparent;border:none;color:#6454F0;font-size:12px;font-weight:600;padding:4px 2px;cursor:pointer;">
+                            Reset ke ikon default
+                        </button>
+                    </div>
+                `,
+                focusConfirm: false,
+                showCancelButton: true,
+                confirmButtonText: 'Simpan Favicon',
+                cancelButtonText: 'Batal',
+                didOpen: () => {
+                    const urlInput = document.getElementById('swal-favicon-url');
+                    const fileInput = document.getElementById('swal-favicon-file');
+                    const previewImg = document.getElementById('swal-favicon-preview');
+                    const resetBtn = document.getElementById('swal-favicon-reset');
+
+                    urlInput.addEventListener('input', () => {
+                        const typed = urlInput.value.trim();
+                        draftFavicon = typed || DEFAULT_FAVICON_URL;
+                        if (/^https?:\/\//i.test(typed)) previewImg.src = typed;
+                        else if (!typed) previewImg.src = DEFAULT_FAVICON_URL;
+                    });
+
+                    fileInput.addEventListener('change', async () => {
+                        const file = fileInput.files && fileInput.files[0];
+                        if (!file) return;
+                        try {
+                            const dataUrl = await resizeImageToFaviconDataUrl(file);
+                            draftFavicon = dataUrl;
+                            urlInput.value = '';
+                            previewImg.src = dataUrl;
+                            Swal.resetValidationMessage();
+                        } catch (err) {
+                            Swal.showValidationMessage(err.message || 'Gagal memproses gambar.');
+                        }
+                    });
+
+                    resetBtn.addEventListener('click', () => {
+                        draftFavicon = '';
+                        urlInput.value = '';
+                        fileInput.value = '';
+                        previewImg.src = DEFAULT_FAVICON_URL;
+                        Swal.resetValidationMessage();
+                    });
+                },
+                preConfirm: () => {
+                    const typed = document.getElementById('swal-favicon-url').value.trim();
+                    const finalVal = typed !== '' ? typed : draftFavicon;
+
+                    if (finalVal === '' || finalVal === DEFAULT_FAVICON_URL) {
+                        return '';
+                    }
+                    const isHttp = /^https?:\/\/\S+$/i.test(finalVal) && finalVal.length <= 2048;
+                    const isDataImg = /^data:image\/(png|jpeg|jpg|webp|x-icon|vnd\.microsoft\.icon|gif);base64,[A-Za-z0-9+/=]+$/i.test(finalVal) && finalVal.length <= 30000;
+                    if (!isHttp && !isDataImg) {
+                        Swal.showValidationMessage('Masukkan URL http(s) yang valid atau unggah file PNG/JPG/WebP/ICO.');
+                        return false;
+                    }
+                    return finalVal;
+                }
+            });
+
+            if (selectedFavicon !== undefined) {
+                Swal.fire({ title: 'Menyimpan favicon...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                callGas('updateFavicon', { faviconUrl: selectedFavicon })
+                    .then(res => {
+                        const savedUrl = (res && res.faviconUrl) ? res.faviconUrl : (selectedFavicon || DEFAULT_FAVICON_URL);
+                        applyFavicon(savedUrl);
+                        Swal.fire('Berhasil', 'Favicon aplikasi telah diperbarui.', 'success');
+                    })
+                    .catch(err => {
+                        Swal.fire('Gagal', err && err.message ? err.message : 'Tidak dapat menyimpan favicon.', 'error');
                     });
             }
         }
