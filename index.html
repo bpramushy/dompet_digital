@@ -1059,7 +1059,10 @@
 
     <!-- ==================== JAVASCRIPT LOGIC ==================== -->
     <script>
+        const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxsBXHDqW5TJOL5zC14YqN4f7Ja0CTacVVIxdsIw0D3p_5WkCbI4zrvxtDQqsqghVyh/exec';
+
         let transactions = [];
+        let sessionPin = '';
         let activeTab = 'home';
         let currentTxType = 'KELUAR';
         let keypadRaw = '';
@@ -1070,6 +1073,39 @@
         let lastLoadError = '';
 
         const MONTH_NAMES_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+        // Unified bridge: uses native google.script.run inside GAS, or HTTP POST JSON API on Vercel
+        function callGas(action, payload = {}) {
+            if (typeof google !== 'undefined' && google.script && google.script.run) {
+                return new Promise((resolve, reject) => {
+                    const runner = google.script.run
+                        .withSuccessHandler(resolve)
+                        .withFailureHandler(reject);
+                    if (action === 'verifyPin') runner.verifyPin(payload.pin);
+                    else if (action === 'getTransactions') runner.getTransactions();
+                    else if (action === 'saveTransaction') runner.saveTransaction(payload.type, payload.date, payload.note, payload.amount);
+                    else if (action === 'changePin') runner.changePin(payload.oldPin, payload.newPin);
+                    else reject(new Error('Aksi tidak dikenali.'));
+                });
+            }
+
+            return fetch(GAS_API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ action, pin: sessionPin, ...payload }),
+                redirect: 'follow'
+            })
+                .then(res => {
+                    if (!res.ok) throw new Error('Server mengembalikan status ' + res.status);
+                    return res.json();
+                })
+                .then(json => {
+                    if (!json || json.ok !== true) {
+                        throw new Error((json && json.error) ? json.error : 'Respon server tidak valid.');
+                    }
+                    return json.data;
+                });
+        }
 
         document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('tx_date').valueAsDate = new Date();
@@ -1244,17 +1280,11 @@
             btn.disabled = true;
             btn.innerText = 'Memeriksa PIN...';
 
-            if (typeof google === 'undefined' || !google.script || !google.script.run) {
-                btn.disabled = false;
-                btn.innerText = 'Masuk ke Dompet Kasbon';
-                showLoginError('Koneksi Google Apps Script tidak tersedia di lingkungan ini.');
-                return;
-            }
-
-            google.script.run
-                .withSuccessHandler(isValid => {
+            callGas('verifyPin', { pin })
+                .then(isValid => {
                     btn.innerText = 'Masuk ke Dompet Kasbon';
                     if (isValid) {
+                        sessionPin = pin;
                         document.getElementById('login-view').classList.add('hidden');
                         document.getElementById('app-shell').classList.remove('hidden');
                         document.getElementById('app-shell').classList.add('flex');
@@ -1265,16 +1295,17 @@
                         showLoginError('PIN yang dimasukkan salah. Silakan coba lagi.');
                     }
                 })
-                .withFailureHandler(err => {
+                .catch(err => {
                     btn.innerText = 'Masuk ke Dompet Kasbon';
                     resetPinInput();
                     showLoginError('Gagal terhubung ke server: ' + (err && err.message ? err.message : 'Coba lagi.'));
-                })
-                .verifyPin(pin);
+                });
         }
 
         function handleLogout() {
             const doSignOut = () => {
+                sessionPin = '';
+                transactions = [];
                 document.getElementById('app-shell').classList.add('hidden');
                 document.getElementById('app-shell').classList.remove('flex');
                 document.getElementById('login-view').classList.remove('hidden');
@@ -1370,26 +1401,18 @@
             lastLoadError = '';
             renderLoadStates();
 
-            if (typeof google === 'undefined' || !google.script || !google.script.run) {
-                isLoadingData = false;
-                lastLoadError = 'Koneksi Google Apps Script tidak tersedia.';
-                renderLoadStates();
-                return;
-            }
-
-            google.script.run
-                .withSuccessHandler(data => {
+            callGas('getTransactions')
+                .then(data => {
                     isLoadingData = false;
                     lastLoadError = '';
                     transactions = Array.isArray(data) ? data : [];
                     updateAllViews();
                 })
-                .withFailureHandler(err => {
+                .catch(err => {
                     isLoadingData = false;
                     lastLoadError = (err && err.message) ? err.message : 'Gagal mengambil data dari server.';
                     renderLoadStates();
-                })
-                .getTransactions();
+                });
         }
 
         function renderLoadStates() {
@@ -1879,15 +1902,8 @@
             submitBtn.disabled = true;
             submitBtn.innerText = 'Menyimpan...';
 
-            if (typeof google === 'undefined' || !google.script || !google.script.run) {
-                submitBtn.disabled = false;
-                submitBtn.innerText = 'Simpan Transaksi';
-                showTxFormError('Koneksi Google Apps Script tidak tersedia.');
-                return;
-            }
-
-            google.script.run
-                .withSuccessHandler(() => {
+            callGas('saveTransaction', { type, date, note, amount })
+                .then(() => {
                     submitBtn.innerText = 'Simpan Transaksi';
                     document.getElementById('success-type').innerText = type === 'MASUK' ? 'Kasbon Masuk' : 'Pemakaian';
                     document.getElementById('success-amount').innerText = formatCurrency(amount);
@@ -1898,12 +1914,11 @@
                     switchTab('success');
                     fetchTransactions();
                 })
-                .withFailureHandler(err => {
+                .catch(err => {
                     submitBtn.disabled = false;
                     submitBtn.innerText = 'Simpan Transaksi';
                     showTxFormError('Gagal menyimpan: ' + (err && err.message ? err.message : 'Coba lagi.'));
-                })
-                .saveTransaction(type, date, note, amount);
+                });
         }
 
         // --- Help Center FAQ ---
@@ -1960,14 +1975,14 @@
 
             if (formValues) {
                 Swal.fire({ title: 'Menyimpan PIN...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-                google.script.run
-                    .withSuccessHandler(() => {
+                callGas('changePin', { oldPin: formValues.oldPin, newPin: formValues.newPin })
+                    .then(() => {
+                        sessionPin = formValues.newPin;
                         Swal.fire('Berhasil', 'PIN akses berhasil diperbarui.', 'success');
                     })
-                    .withFailureHandler(err => {
+                    .catch(err => {
                         Swal.fire('Gagal', err && err.message ? err.message : 'Tidak dapat mengubah PIN.', 'error');
-                    })
-                    .changePin(formValues.oldPin, formValues.newPin);
+                    });
             }
         }
     </script>

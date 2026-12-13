@@ -168,3 +168,64 @@ function changePin(oldPin, newPin) {
   
   return { status: "success", message: "PIN berhasil diubah!" };
 }
+
+/**
+ * 7. HTTP JSON API untuk frontend eksternal (Vercel / web statis)
+ * Memakai Content-Type text/plain dari browser agar tidak memicu CORS preflight
+ */
+function jsonResponse_(payload) {
+  return ContentService
+    .createTextOutput(JSON.stringify(payload))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : "{}";
+    const body = JSON.parse(raw);
+    const action = String(body.action || "");
+    const pin = String(body.pin || "");
+
+    if (action === "verifyPin") {
+      return jsonResponse_({ ok: true, data: verifyPin(pin) });
+    }
+
+    if (action === "getTransactions") {
+      if (!verifyPin(pin)) {
+        return jsonResponse_({ ok: false, error: "PIN tidak valid atau sesi berakhir." });
+      }
+      return jsonResponse_({ ok: true, data: getTransactions() });
+    }
+
+    if (action === "saveTransaction") {
+      if (!verifyPin(pin)) {
+        return jsonResponse_({ ok: false, error: "PIN tidak valid atau sesi berakhir." });
+      }
+      const type = String(body.type || "");
+      const date = String(body.date || "").trim();
+      const note = String(body.note || "").trim();
+      const amount = Number(body.amount);
+
+      if (type !== "MASUK" && type !== "KELUAR") {
+        return jsonResponse_({ ok: false, error: "Tipe transaksi tidak valid." });
+      }
+      if (!date || !note || !isFinite(amount) || amount <= 0) {
+        return jsonResponse_({ ok: false, error: "Data transaksi tidak lengkap atau nominal tidak valid." });
+      }
+      return jsonResponse_({ ok: true, data: saveTransaction(type, date, note, amount) });
+    }
+
+    if (action === "changePin") {
+      const oldPin = String(body.oldPin || "");
+      const newPin = String(body.newPin || "");
+      if (!/^\d{6}$/.test(newPin)) {
+        return jsonResponse_({ ok: false, error: "PIN baru harus terdiri dari 6 angka." });
+      }
+      return jsonResponse_({ ok: true, data: changePin(oldPin, newPin) });
+    }
+
+    return jsonResponse_({ ok: false, error: "Aksi tidak dikenali." });
+  } catch (err) {
+    return jsonResponse_({ ok: false, error: err && err.message ? err.message : String(err) });
+  }
+}
