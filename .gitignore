@@ -1,7 +1,5 @@
 # IDE & local tooling
 .antigravity/
 
-# Google Apps Script config & backend (kept local / pushed via clasp)
+# Local clasp binding (keeps Script ID private)
 .clasp.json
-Kode.js
-appsscript.json

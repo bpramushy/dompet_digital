@@ -1,0 +1,170 @@
+/**
+ * BACKEND - DOMPET KASBON (Google Apps Script)
+ * File: kode.gs
+ */
+
+const SPREADSHEET_ID = SpreadsheetApp.getActiveSpreadsheet().getId();
+const SHEET_TRANSAKSI = "Transaksi";
+const SHEET_PENGATURAN = "Pengaturan";
+const APP_PIN = "123456"; // Default PIN, in real-world you can pull this from Pengaturan sheet
+
+/**
+ * 1. Fungsi Wajib `doGet` untuk render HTML
+ */
+function doGet(e) {
+  // Merender file index.html sebagai tampilan web
+  const template = HtmlService.createTemplateFromFile('index');
+  return template.evaluate()
+    .setTitle('Dompet Kasbon')
+    .setFaviconUrl('https://cdn-icons-png.flaticon.com/128/584/584026.png') 
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+/**
+ * 2. Fungsi Setup Database Otomatis
+ * JALANKAN FUNGSI INI SEKALI SAJA MELALUI EDITOR APPS SCRIPT!
+ */
+function setupDatabase() {
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  
+  // Setup Sheet Transaksi
+  let sheetTx = ss.getSheetByName(SHEET_TRANSAKSI);
+  if (!sheetTx) {
+    sheetTx = ss.insertSheet(SHEET_TRANSAKSI);
+    sheetTx.appendRow(["ID_Transaksi", "Timestamp", "Tanggal", "Tipe", "Keterangan", "Nominal"]);
+    // Style Header
+    sheetTx.getRange("A1:F1").setFontWeight("bold").setBackground("#10b981").setFontColor("white");
+    sheetTx.setFrozenRows(1);
+  }
+  
+  // Setup Sheet Pengaturan
+  let sheetSet = ss.getSheetByName(SHEET_PENGATURAN);
+  if (!sheetSet) {
+    sheetSet = ss.insertSheet(SHEET_PENGATURAN);
+    sheetSet.appendRow(["Key", "Value"]);
+    sheetSet.appendRow(["PIN_AKSES", "123456"]);
+    sheetSet.getRange("A1:B1").setFontWeight("bold").setBackground("#374151").setFontColor("white");
+  }
+  
+  return "Setup Database Berhasil! Sheet Transaksi dan Pengaturan telah dibuat.";
+}
+
+/**
+ * 3. Fungsi Get Data Transaksi untuk Frontend
+ * Dipanggil via google.script.run.getTransactions()
+ */
+function getTransactions() {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(SHEET_TRANSAKSI);
+  const data = sheet.getDataRange().getValues();
+  
+  // Jika hanya ada header
+  if (data.length <= 1) return []; 
+  
+  const rows = data.slice(1);
+  
+  const result = rows.map(row => {
+    // Tangani error Date Serializer dengan mengubah objek Date menjadi String
+    let rawTimestamp = row[1];
+    let rawDate = row[2];
+    
+    if (rawTimestamp instanceof Date) rawTimestamp = rawTimestamp.toISOString();
+    if (rawDate instanceof Date) rawDate = rawDate.toISOString();
+
+    return {
+      id: row[0],
+      timestamp: rawTimestamp,
+      date: rawDate,
+      type: row[3],
+      note: row[4],
+      amount: row[5]
+    };
+  });
+  
+  return result;
+}
+
+/**
+ * 4. Fungsi Simpan Transaksi (Create)
+ * Dilengkapi dengan LockService agar aman saat multi-input (Race Condition)
+ * Dipanggil via google.script.run.saveTransaction(type, date, note, amount)
+ */
+function saveTransaction(type, date, note, amount) {
+  const lock = LockService.getScriptLock();
+  // Tunggu maksimal 5 detik jika ada proses lain yg sedang menyimpan
+  if (!lock.tryLock(5000)) {
+    throw new Error("Sistem sedang sibuk memproses data lain. Coba lagi dalam beberapa detik.");
+  }
+  
+  try {
+    const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(SHEET_TRANSAKSI);
+    
+    // Generate ID unik berdasar waktu
+    const id = "TX" + new Date().getTime();
+    const timestamp = new Date();
+    
+    // Append data ke baris terakhir
+    sheet.appendRow([id, timestamp, date, type, note, amount]);
+    
+    return { status: "success", message: "Data berhasil disimpan" };
+    
+  } catch (error) {
+    throw new Error("Gagal menyimpan data: " + error.toString());
+  } finally {
+    // Selalu lepaskan lock apapun yg terjadi
+    lock.releaseLock();
+  }
+}
+
+/**
+ * 5. Fungsi Verifikasi PIN (Membaca dari Sheet Pengaturan)
+ * Dipanggil via google.script.run.verifyPin(pin)
+ */
+function verifyPin(inputPin) {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(SHEET_PENGATURAN);
+  const data = sheet.getDataRange().getValues();
+  
+  let currentPin = "123456"; // Fallback default
+  for (let i = 1; i < data.length; i++) {
+    if (data[i][0] === "PIN_AKSES") {
+      currentPin = data[i][1].toString();
+      break;
+    }
+  }
+  return inputPin === currentPin;
+}
+
+/**
+ * 6. Fungsi Ganti PIN
+ * Dipanggil via google.script.run.changePin(oldPin, newPin)
+ */
+function changePin(oldPin, newPin) {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(SHEET_PENGATURAN);
+  const data = sheet.getDataRange().getValues();
+  
+  let pinRow = -1;
+  let currentPin = "";
+  
+  // Cari baris yang menyimpan PIN_AKSES
+  for (let i = 1; i < data.length; i++) {
+    if (data[i][0] === "PIN_AKSES") {
+      currentPin = data[i][1].toString();
+      pinRow = i + 1; // +1 karena array mulai dari 0, sedangkan baris Sheet mulai dari 1
+      break;
+    }
+  }
+  
+  // Validasi PIN lama
+  if (oldPin !== currentPin) {
+    throw new Error("PIN lama yang Anda masukkan salah!");
+  }
+  
+  // Simpan PIN baru
+  if (pinRow !== -1) {
+    sheet.getRange(pinRow, 2).setValue(newPin); // Update value di kolom B
+  } else {
+    sheet.appendRow(["PIN_AKSES", newPin]); // Buat baru jika belum ada
+  }
+  
+  return { status: "success", message: "PIN berhasil diubah!" };
+}
