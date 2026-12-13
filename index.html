@@ -1,0 +1,1976 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dompet Kasbon</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-regular-400.woff2" as="font" type="font/woff2" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            DEFAULT: '#6454F0',
+                            dark: '#5342E0',
+                            soft: '#EEEBFE',
+                            mist: '#F5F3FF',
+                        },
+                        expense: '#C93326',
+                        canvas: '#F3F4F8',
+                        ink: '#404040',
+                        muted: '#5C606B',
+                        hairline: '#E4E6EE',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'shell': '0 24px 56px -16px rgba(64, 64, 64, 0.16)',
+                        'card': '0 8px 24px -6px rgba(100, 84, 240, 0.08), 0 2px 8px -2px rgba(64, 64, 64, 0.05)',
+                        'float': '0 12px 28px -8px rgba(100, 84, 240, 0.18), 0 4px 12px -2px rgba(64, 64, 64, 0.06)',
+                        'nav': '0 -6px 20px -4px rgba(64, 64, 64, 0.07)',
+                    },
+                }
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" defer></script>
+
+    <link rel="manifest"
+        href="data:application/manifest+json,%7B%22name%22%3A%22Dompet%20Kasbon%22%2C%22short_name%22%3A%22Kasbon%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%236454F0%22%2C%22theme_color%22%3A%22%236454F0%22%7D">
+
+    <style>
+        html,
+        body {
+            height: 100%;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            overscroll-behavior: none;
+            font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+            color: #404040;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* R-39: Base pointer affordance for every enabled interactive control */
+        a[href],
+        button:not(:disabled),
+        summary,
+        select:not(:disabled),
+        label[for],
+        input[type="checkbox"]:not(:disabled),
+        input[type="radio"]:not(:disabled),
+        [role="button"]:not([aria-disabled="true"]),
+        [role="tab"]:not([aria-disabled="true"]) {
+            cursor: pointer;
+        }
+
+        button:disabled,
+        input:disabled,
+        select:disabled,
+        [aria-disabled="true"] {
+            cursor: not-allowed;
+        }
+
+        /* R-32: High-contrast visible focus indicators */
+        :focus-visible {
+            outline: 2.5px solid #6454F0;
+            outline-offset: 2px;
+        }
+
+        .focus-on-brand:focus-visible {
+            outline: 2.5px solid #FFFFFF;
+            outline-offset: 2px;
+        }
+
+        .scroll-smooth-touch {
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .hide-scrollbar::-webkit-scrollbar {
+            width: 0;
+            height: 0;
+            display: none;
+        }
+
+        .hide-scrollbar {
+            scrollbar-width: none;
+        }
+
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Superscript Rp motif inspired by Behance E-Wallet design system */
+        .rp-prefix {
+            font-size: 0.52em;
+            font-weight: 500;
+            vertical-align: super;
+            margin-right: 0.18em;
+            letter-spacing: 0;
+        }
+
+        .rp-prefix-sm {
+            font-size: 0.7em;
+            font-weight: 500;
+            vertical-align: super;
+            margin-right: 0.14em;
+        }
+
+        /* Organic subtle tonal curves on #6454F0 hero & success surfaces (no harsh gradient) */
+        .brand-hero-surface {
+            background-color: #6454F0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .brand-hero-surface::before,
+        .brand-hero-surface::after {
+            content: '';
+            position: absolute;
+            border-radius: 9999px;
+            pointer-events: none;
+        }
+
+        .brand-hero-surface::before {
+            width: 240px;
+            height: 240px;
+            top: -115px;
+            right: -75px;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .brand-hero-surface::after {
+            width: 210px;
+            height: 210px;
+            bottom: -110px;
+            left: -75px;
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .view-enter {
+            animation: viewEnter 0.2s ease-out;
+        }
+
+        @keyframes viewEnter {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* R-39: Respect user reduced-motion preference */
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
+
+        /* SweetAlert2 themed to Behance #6454F0 E-Wallet design system */
+        .swal2-container.swal2-backdrop-show {
+            background: rgba(64, 64, 64, 0.42) !important;
+        }
+
+        .swal2-popup {
+            background: #FFFFFF !important;
+            border-radius: 24px !important;
+            box-shadow: 0 20px 44px -12px rgba(64, 64, 64, 0.22) !important;
+            color: #404040 !important;
+            padding: 1.75rem 1.5rem !important;
+            font-family: 'Poppins', system-ui, sans-serif !important;
+        }
+
+        .swal2-title {
+            color: #404040 !important;
+            font-weight: 700 !important;
+            font-size: 1.1rem !important;
+        }
+
+        .swal2-html-container {
+            color: #5C606B !important;
+            font-size: 0.875rem !important;
+        }
+
+        .swal2-input {
+            background: #F3F4F8 !important;
+            border: 1.5px solid #E4E6EE !important;
+            border-radius: 12px !important;
+            box-shadow: none !important;
+            color: #404040 !important;
+            height: 3rem !important;
+            font-family: 'Poppins', system-ui, sans-serif !important;
+        }
+
+        .swal2-input:focus {
+            border-color: #6454F0 !important;
+            box-shadow: 0 0 0 3px rgba(100, 84, 240, 0.16) !important;
+        }
+
+        .swal2-actions {
+            gap: 0.65rem !important;
+            margin-top: 1.35rem !important;
+        }
+
+        .swal2-styled {
+            border-radius: 9999px !important;
+            font-weight: 600 !important;
+            padding: 0.72rem 1.5rem !important;
+            font-size: 0.875rem !important;
+            box-shadow: none !important;
+        }
+
+        .swal2-styled.swal2-confirm {
+            background: #6454F0 !important;
+            color: #FFFFFF !important;
+        }
+
+        .swal2-styled.swal2-cancel {
+            background: #F3F4F8 !important;
+            color: #404040 !important;
+        }
+
+        .swal2-validation-message {
+            background: #FEF2F2 !important;
+            border-radius: 12px !important;
+            color: #C93326 !important;
+            font-size: 0.8rem !important;
+            margin-top: 0.85rem !important;
+        }
+
+        .swal2-loader {
+            border-color: #6454F0 transparent #6454F0 transparent !important;
+        }
+    </style>
+</head>
+
+<body class="bg-[#E9ECF4] text-ink antialiased h-full overflow-hidden flex items-center justify-center sm:p-5 lg:p-6">
+
+    <!-- Responsive Mobile App Shell (full-bleed phone, centered elevated frame on tablet & desktop) -->
+    <div id="app-frame"
+        class="w-full sm:max-w-[440px] lg:max-w-[460px] h-full sm:h-[calc(100dvh-2.5rem)] sm:max-h-[860px] bg-canvas sm:rounded-[32px] sm:shadow-shell flex flex-col relative overflow-hidden">
+
+        <!-- ==================== 1. INSERT PIN VIEW (Behance Clean PIN + Numeric Keypad) ==================== -->
+        <section id="login-view" aria-label="Masuk dengan PIN"
+            class="absolute inset-0 z-50 bg-white flex flex-col justify-between px-6 pt-8 pb-6 overflow-y-auto scroll-smooth-touch">
+            <div class="w-full max-w-sm mx-auto">
+                <!-- Brand Header -->
+                <div class="flex items-center justify-between mb-7">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-10 h-10 rounded-xl bg-brand text-white flex items-center justify-center shrink-0">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <rect x="3" y="6" width="18" height="13" rx="3" stroke="currentColor" stroke-width="2" />
+                                <path d="M5 6V5C5 3.89543 5.89543 3 7 3H16C17.1046 3 18 3.89543 18 5V6" stroke="currentColor" stroke-width="2" />
+                                <circle cx="16.5" cy="12.5" r="1.5" fill="currentColor" />
+                            </svg>
+                        </div>
+                        <span class="text-base font-bold text-ink tracking-tight">Dompet Kasbon</span>
+                    </div>
+                    <span class="text-xs font-medium text-muted">Akses PIN</span>
+                </div>
+
+                <!-- Heading -->
+                <div class="text-center mb-6">
+                    <h1 class="text-2xl font-bold text-ink tracking-tight">Masukkan PIN</h1>
+                    <p class="text-xs text-muted mt-1.5 leading-relaxed">Ketik 6 digit PIN untuk membuka catatan kasbon dan sinkronisasi Google Sheets.</p>
+                </div>
+
+                <!-- 6 Centered Behance #6454F0 PIN Dots -->
+                <div class="flex items-center justify-center gap-3.5 my-5" aria-hidden="true">
+                    <div class="w-4 h-4 rounded-full bg-canvas border-2 border-hairline transition-colors duration-150 pin-dot"></div>
+                    <div class="w-4 h-4 rounded-full bg-canvas border-2 border-hairline transition-colors duration-150 pin-dot"></div>
+                    <div class="w-4 h-4 rounded-full bg-canvas border-2 border-hairline transition-colors duration-150 pin-dot"></div>
+                    <div class="w-4 h-4 rounded-full bg-canvas border-2 border-hairline transition-colors duration-150 pin-dot"></div>
+                    <div class="w-4 h-4 rounded-full bg-canvas border-2 border-hairline transition-colors duration-150 pin-dot"></div>
+                    <div class="w-4 h-4 rounded-full bg-canvas border-2 border-hairline transition-colors duration-150 pin-dot"></div>
+                </div>
+
+                <!-- Accessible Labeled PIN Input (works seamlessly with physical keyboard + screen readers) -->
+                <div class="mb-3">
+                    <label for="pin-input" class="block text-xs font-medium text-muted text-center mb-1.5">PIN 6 Digit</label>
+                    <input type="password" id="pin-input"
+                        class="w-full bg-canvas text-ink text-center text-lg font-semibold tracking-[0.55em] py-3 px-4 rounded-xl border border-hairline focus:border-brand transition-colors placeholder:text-muted/60"
+                        placeholder="••••••" maxlength="6" inputmode="numeric" autocomplete="current-password">
+                </div>
+
+                <!-- Inline Login Error Banner (R-27 error state, not color-only) -->
+                <div id="login-error" role="alert"
+                    class="hidden items-center gap-2 px-3.5 py-2.5 rounded-xl bg-red-50 text-expense text-xs font-medium mb-3">
+                    <i class="fa-solid fa-circle-exclamation shrink-0" aria-hidden="true"></i>
+                    <span id="login-error-text">PIN yang dimasukkan salah.</span>
+                </div>
+            </div>
+
+            <!-- Borderless Numeric Keypad + Pill CTA (Behance Insert PIN pattern) -->
+            <div class="w-full max-w-sm mx-auto pt-2">
+                <div class="grid grid-cols-3 gap-y-2 gap-x-4 mb-5 select-none" role="group" aria-label="Keypad PIN">
+                    <button type="button" onclick="pressPinDigit('1')"
+                        class="h-12 rounded-xl text-xl font-semibold text-ink hover:bg-canvas active:bg-brand-soft active:text-brand transition-colors">1</button>
+                    <button type="button" onclick="pressPinDigit('2')"
+                        class="h-12 rounded-xl text-xl font-semibold text-ink hover:bg-canvas active:bg-brand-soft active:text-brand transition-colors">2</button>
+                    <button type="button" onclick="pressPinDigit('3')"
+                        class="h-12 rounded-xl text-xl font-semibold text-ink hover:bg-canvas active:bg-brand-soft active:text-brand transition-colors">3</button>
+                    <button type="button" onclick="pressPinDigit('4')"
+                        class="h-12 rounded-xl text-xl font-semibold text-ink hover:bg-canvas active:bg-brand-soft active:text-brand transition-colors">4</button>
+                    <button type="button" onclick="pressPinDigit('5')"
+                        class="h-12 rounded-xl text-xl font-semibold text-ink hover:bg-canvas active:bg-brand-soft active:text-brand transition-colors">5</button>
+                    <button type="button" onclick="pressPinDigit('6')"
+                        class="h-12 rounded-xl text-xl font-semibold text-ink hover:bg-canvas active:bg-brand-soft active:text-brand transition-colors">6</button>
+                    <button type="button" onclick="pressPinDigit('7')"
+                        class="h-12 rounded-xl text-xl font-semibold text-ink hover:bg-canvas active:bg-brand-soft active:text-brand transition-colors">7</button>
+                    <button type="button" onclick="pressPinDigit('8')"
+                        class="h-12 rounded-xl text-xl font-semibold text-ink hover:bg-canvas active:bg-brand-soft active:text-brand transition-colors">8</button>
+                    <button type="button" onclick="pressPinDigit('9')"
+                        class="h-12 rounded-xl text-xl font-semibold text-ink hover:bg-canvas active:bg-brand-soft active:text-brand transition-colors">9</button>
+                    <button type="button" onclick="resetPinInput()"
+                        class="h-12 rounded-xl text-xs font-semibold text-muted hover:bg-canvas active:bg-brand-soft transition-colors">Hapus</button>
+                    <button type="button" onclick="pressPinDigit('0')"
+                        class="h-12 rounded-xl text-xl font-semibold text-ink hover:bg-canvas active:bg-brand-soft active:text-brand transition-colors">0</button>
+                    <button type="button" onclick="backspacePinDigit()" aria-label="Hapus satu digit PIN"
+                        class="h-12 rounded-xl text-lg text-ink hover:bg-canvas active:bg-brand-soft transition-colors flex items-center justify-center">
+                        <i class="fa-solid fa-delete-left" aria-hidden="true"></i>
+                    </button>
+                </div>
+
+                <button type="button" id="btn-login-submit" onclick="handleLogin()" disabled
+                    class="w-full min-h-[48px] rounded-full bg-brand text-white text-sm font-semibold py-3.5 transition-all hover:bg-brand-dark active:scale-[0.99] disabled:bg-canvas disabled:text-muted">
+                    Masuk ke Dompet Kasbon
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 2. MAIN AUTHENTICATED APP SHELL ==================== -->
+        <div id="app-shell" class="hidden flex-col flex-1 min-h-0 h-full relative">
+
+            <main class="flex-1 min-h-0 flex flex-col relative">
+
+                <!-- ========== TAB: HOME / BERANDA ========== -->
+                <div id="view-home"
+                    class="app-tab flex flex-col flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-smooth-touch hide-scrollbar view-enter">
+
+                    <!-- Behance #6454F0 Rounded Hero Header -->
+                    <header class="brand-hero-surface text-white px-5 pt-6 pb-16 rounded-b-[26px] shrink-0">
+                        <div class="relative z-10 flex items-center justify-between gap-3 mb-6">
+                            <button type="button" onclick="switchTab('profile')"
+                                class="focus-on-brand flex items-center gap-3 text-left rounded-full pr-2 py-1 min-h-[44px] hover:bg-white/10 transition-colors"
+                                aria-label="Buka profil Brian">
+                                <span class="w-11 h-11 rounded-full bg-white text-brand font-bold text-base flex items-center justify-center shrink-0">
+                                    B
+                                </span>
+                                <span class="min-w-0">
+                                    <span class="block text-xs text-white font-normal leading-tight">Selamat datang,</span>
+                                    <span class="block text-sm font-semibold text-white truncate">Brian</span>
+                                </span>
+                            </button>
+
+                            <button type="button" onclick="switchTab('notifications')"
+                                class="focus-on-brand relative w-11 h-11 rounded-full hover:bg-white/15 active:bg-white/20 flex items-center justify-center text-white transition-colors shrink-0"
+                                aria-label="Buka aktivitas dan notifikasi">
+                                <i class="fa-regular fa-bell text-lg" aria-hidden="true"></i>
+                                <span id="notif-dot"
+                                    class="hidden absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-white ring-2 ring-brand"
+                                    aria-hidden="true"></span>
+                            </button>
+                        </div>
+
+                        <!-- Centered Balance with Superscript Rp -->
+                        <div class="relative z-10 text-center">
+                            <p class="text-xs font-medium text-white mb-1">Sisa Saldo Kasbon</p>
+                            <p id="lbl-saldo" class="text-[32px] sm:text-[34px] font-bold tracking-tight leading-tight tabular-nums text-white">
+                                <span class="rp-prefix">Rp</span>0
+                            </p>
+                            <p id="lbl-periode-info" class="text-xs font-normal text-white mt-1.5">
+                                Tersinkronisasi dengan Google Sheets
+                            </p>
+                        </div>
+                    </header>
+
+                    <!-- Overlapping White Quick Action Card (Signature Behance Focal Point) -->
+                    <div class="px-5 -mt-9 relative z-20 shrink-0">
+                        <div class="bg-white rounded-2xl shadow-float px-3 py-4 grid grid-cols-3 gap-2">
+                            <button type="button" onclick="openAddRecord('KELUAR')"
+                                class="flex flex-col items-center justify-center gap-2 py-1.5 rounded-xl hover:bg-canvas active:scale-95 transition min-h-[44px]">
+                                <span class="w-11 h-11 rounded-xl bg-brand text-white flex items-center justify-center">
+                                    <i class="fa-solid fa-arrow-up-from-bracket text-base" aria-hidden="true"></i>
+                                </span>
+                                <span class="text-xs font-semibold text-ink">Pemakaian</span>
+                            </button>
+
+                            <button type="button" onclick="openAddRecord('MASUK')"
+                                class="flex flex-col items-center justify-center gap-2 py-1.5 rounded-xl hover:bg-canvas active:scale-95 transition min-h-[44px]">
+                                <span class="w-11 h-11 rounded-xl bg-brand text-white flex items-center justify-center">
+                                    <i class="fa-solid fa-wallet text-base" aria-hidden="true"></i>
+                                </span>
+                                <span class="text-xs font-semibold text-ink">Kasbon Baru</span>
+                            </button>
+
+                            <button type="button" onclick="fetchTransactions()"
+                                class="flex flex-col items-center justify-center gap-2 py-1.5 rounded-xl hover:bg-canvas active:scale-95 transition min-h-[44px]">
+                                <span class="w-11 h-11 rounded-xl bg-brand text-white flex items-center justify-center">
+                                    <i class="fa-solid fa-rotate text-base" aria-hidden="true"></i>
+                                </span>
+                                <span class="text-xs font-semibold text-ink">Sinkron</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Home Body Content -->
+                    <div class="px-5 pt-5 pb-24 space-y-6">
+
+                        <!-- Active Period Usage Card (Kasbon Masuk vs Total Pemakaian) -->
+                        <section aria-labelledby="heading-periode-aktif" class="bg-white rounded-2xl p-4 shadow-card">
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <h2 id="heading-periode-aktif" class="text-sm font-semibold text-ink">Ringkasan Periode Aktif</h2>
+                                <span id="lbl-usage-pct" class="text-xs font-semibold text-brand-dark bg-brand-soft px-2.5 py-0.5 rounded-lg tabular-nums">
+                                    0% terpakai
+                                </span>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3 mb-3.5">
+                                <div class="bg-canvas rounded-xl p-3">
+                                    <p class="text-xs text-muted font-medium">Kasbon Masuk</p>
+                                    <p id="lbl-total-masuk" class="text-sm font-bold text-brand mt-1 tabular-nums truncate">
+                                        Rp 0
+                                    </p>
+                                </div>
+                                <div class="bg-canvas rounded-xl p-3">
+                                    <p class="text-xs text-muted font-medium">Total Pemakaian</p>
+                                    <p id="lbl-total-keluar" class="text-sm font-bold text-expense mt-1 tabular-nums truncate">
+                                        Rp 0
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Single Clean Usage Progress Bar -->
+                            <div class="w-full h-2 rounded-full bg-canvas overflow-hidden" role="progressbar"
+                                id="usage-progress-bar" aria-label="Persentase pemakaian kasbon aktif" aria-valuenow="0"
+                                aria-valuemin="0" aria-valuemax="100">
+                                <div id="usage-bar-fill" class="h-full rounded-full bg-brand transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </section>
+
+                        <!-- Quick Shortcuts Grid (Behance Pay Bill 4-tile style mapped to real Dompet Kasbon tools) -->
+                        <section aria-labelledby="heading-menu-cepat">
+                            <h2 id="heading-menu-cepat" class="text-sm font-semibold text-ink mb-3">Menu Cepat</h2>
+                            <div class="grid grid-cols-4 gap-3">
+                                <button type="button" onclick="openHistoryWithFilter('ALL')"
+                                    class="flex flex-col items-center gap-2 group min-h-[44px]">
+                                    <span class="w-14 h-14 rounded-2xl bg-white shadow-card group-hover:bg-brand-soft group-active:scale-95 text-brand flex items-center justify-center transition">
+                                        <i class="fa-regular fa-clock text-lg" aria-hidden="true"></i>
+                                    </span>
+                                    <span class="text-xs font-medium text-ink">Riwayat</span>
+                                </button>
+
+                                <button type="button" onclick="openHistoryWithFilter('ACTIVE')"
+                                    class="flex flex-col items-center gap-2 group min-h-[44px]">
+                                    <span class="w-14 h-14 rounded-2xl bg-white shadow-card group-hover:bg-brand-soft group-active:scale-95 text-brand flex items-center justify-center transition">
+                                        <i class="fa-solid fa-layer-group text-lg" aria-hidden="true"></i>
+                                    </span>
+                                    <span class="text-xs font-medium text-ink">Aktif</span>
+                                </button>
+
+                                <button type="button" onclick="promptChangePin()"
+                                    class="flex flex-col items-center gap-2 group min-h-[44px]">
+                                    <span class="w-14 h-14 rounded-2xl bg-white shadow-card group-hover:bg-brand-soft group-active:scale-95 text-brand flex items-center justify-center transition">
+                                        <i class="fa-solid fa-key text-lg" aria-hidden="true"></i>
+                                    </span>
+                                    <span class="text-xs font-medium text-ink">Ubah PIN</span>
+                                </button>
+
+                                <button type="button" onclick="switchTab('help')"
+                                    class="flex flex-col items-center gap-2 group min-h-[44px]">
+                                    <span class="w-14 h-14 rounded-2xl bg-white shadow-card group-hover:bg-brand-soft group-active:scale-95 text-brand flex items-center justify-center transition">
+                                        <i class="fa-regular fa-circle-question text-lg" aria-hidden="true"></i>
+                                    </span>
+                                    <span class="text-xs font-medium text-ink">Bantuan</span>
+                                </button>
+                            </div>
+                        </section>
+
+                        <!-- Transaction History Preview (Grouped by Date) -->
+                        <section aria-labelledby="heading-riwayat-home">
+                            <div class="flex items-center justify-between mb-3">
+                                <h2 id="heading-riwayat-home" class="text-sm font-semibold text-ink">Riwayat Transaksi</h2>
+                                <button type="button" onclick="openHistoryWithFilter('ALL')"
+                                    class="text-xs font-semibold text-brand hover:text-brand-dark py-1.5 px-2 rounded-lg min-h-[44px] flex items-center">
+                                    Lihat semua
+                                </button>
+                            </div>
+
+                            <!-- Loading State (R-27) -->
+                            <div id="home-loading-state" role="status" aria-live="polite"
+                                class="hidden bg-white rounded-2xl p-5 shadow-card text-center space-y-2">
+                                <div class="w-8 h-8 mx-auto rounded-full border-2 border-brand border-t-transparent animate-spin" aria-hidden="true"></div>
+                                <p class="text-xs font-medium text-muted">Memuat catatan transaksi dari Google Sheets...</p>
+                            </div>
+
+                            <!-- Error State (R-27) -->
+                            <div id="home-error-state" role="alert"
+                                class="hidden bg-white rounded-2xl p-5 shadow-card text-center space-y-3">
+                                <div class="w-11 h-11 mx-auto rounded-xl bg-red-50 text-expense flex items-center justify-center">
+                                    <i class="fa-solid fa-triangle-exclamation text-base" aria-hidden="true"></i>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-semibold text-ink">Gagal memuat transaksi</p>
+                                    <p id="home-error-message" class="text-xs text-muted mt-1">Periksa koneksi lalu coba muat ulang.</p>
+                                </div>
+                                <button type="button" onclick="fetchTransactions()"
+                                    class="px-5 py-2.5 rounded-full bg-brand text-white text-xs font-semibold hover:bg-brand-dark min-h-[44px]">
+                                    Coba Muat Ulang
+                                </button>
+                            </div>
+
+                            <!-- Transaction List Container -->
+                            <div id="home-transaction-list" class="space-y-4"></div>
+
+                            <!-- Empty State (R-27) -->
+                            <div id="home-empty-state"
+                                class="hidden bg-white rounded-2xl p-6 shadow-card text-center space-y-3">
+                                <div class="w-12 h-12 mx-auto rounded-xl bg-brand-soft text-brand flex items-center justify-center">
+                                    <i class="fa-solid fa-receipt text-lg" aria-hidden="true"></i>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-semibold text-ink">Belum ada transaksi dicatat</p>
+                                    <p class="text-xs text-muted mt-1">Catat kasbon masuk pertama agar saldo aktif mulai terhitung.</p>
+                                </div>
+                                <button type="button" onclick="openAddRecord('MASUK')"
+                                    class="px-5 py-2.5 rounded-full bg-brand text-white text-xs font-semibold hover:bg-brand-dark min-h-[44px]">
+                                    Catat Kasbon Pertama
+                                </button>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+
+                <!-- ========== TAB: HISTORY / RIWAYAT (Behance Monthly Summary + Grouped History) ========== -->
+                <div id="view-history"
+                    class="app-tab hidden flex-col flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-smooth-touch hide-scrollbar view-enter">
+
+                    <!-- Sticky Header -->
+                    <header class="bg-white px-5 pt-5 pb-3.5 flex items-center justify-between gap-2 shrink-0 sticky top-0 z-20 shadow-sm">
+                        <h2 class="text-base font-bold text-ink">Riwayat Transaksi</h2>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" id="btn-toggle-search" onclick="toggleHistorySearch()" aria-expanded="false"
+                                aria-controls="history-search-panel" aria-label="Cari transaksi"
+                                class="w-11 h-11 rounded-full hover:bg-canvas active:bg-brand-soft text-ink flex items-center justify-center transition-colors">
+                                <i class="fa-solid fa-magnifying-glass text-base" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" onclick="fetchTransactions()" aria-label="Sinkronkan transaksi"
+                                class="w-11 h-11 rounded-full hover:bg-canvas active:bg-brand-soft text-brand flex items-center justify-center transition-colors">
+                                <i class="fa-solid fa-rotate text-base" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </header>
+
+                    <!-- Collapsible Search Bar -->
+                    <div id="history-search-panel" class="hidden bg-white px-5 pb-4 border-b border-hairline shrink-0">
+                        <label for="history-search" class="block text-xs font-medium text-muted mb-1.5">Cari keterangan transaksi</label>
+                        <div class="relative">
+                            <input type="search" id="history-search" oninput="renderHistoryView()"
+                                placeholder="Ketik kata kunci, misalnya transport atau makan"
+                                class="w-full bg-canvas pl-4 pr-11 py-3 rounded-xl text-sm text-ink placeholder:text-muted border border-hairline focus:border-brand transition-colors">
+                            <button type="button" onclick="clearHistorySearch()" aria-label="Bersihkan pencarian"
+                                class="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 rounded-lg text-muted hover:text-ink flex items-center justify-center">
+                                <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="px-5 pt-4 pb-24 space-y-5">
+                        <!-- Behance Horizontal Period / Month Pill Track -->
+                        <div id="history-month-strip" role="tablist" aria-label="Filter periode atau bulan"
+                            class="bg-white rounded-full p-1.5 shadow-card flex items-center gap-1 overflow-x-auto hide-scrollbar">
+                            <!-- Dynamically populated from real transaction months -->
+                        </div>
+
+                        <!-- Behance Signature #6454F0 Split Income / Expense Banner -->
+                        <section aria-label="Ringkasan pemasukan dan pengeluaran"
+                            class="brand-hero-surface rounded-2xl p-4 text-white shadow-card">
+                            <div class="relative z-10 grid grid-cols-2 divide-x divide-white/25">
+                                <div class="pr-3 flex items-center gap-2.5 min-w-0">
+                                    <span class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+                                        <i class="fa-solid fa-arrow-up text-sm text-white" aria-hidden="true"></i>
+                                    </span>
+                                    <div class="min-w-0">
+                                        <p class="text-xs text-white font-normal">Kasbon Masuk</p>
+                                        <p id="history-sum-masuk" class="text-sm font-bold text-white tabular-nums truncate mt-0.5">
+                                            <span class="rp-prefix-sm">Rp</span>0
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div class="pl-3 flex items-center gap-2.5 min-w-0">
+                                    <span class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+                                        <i class="fa-solid fa-arrow-down text-sm text-white" aria-hidden="true"></i>
+                                    </span>
+                                    <div class="min-w-0">
+                                        <p class="text-xs text-white font-normal">Pemakaian</p>
+                                        <p id="history-sum-keluar" class="text-sm font-bold text-white tabular-nums truncate mt-0.5">
+                                            <span class="rp-prefix-sm">Rp</span>0
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Type Filter Row -->
+                        <div class="space-y-2">
+                            <div class="grid grid-cols-3 gap-2" role="group" aria-label="Filter jenis transaksi">
+                                <button type="button" id="hist-type-ALL" onclick="setHistoryTypeFilter('ALL')"
+                                    class="px-2.5 py-2 rounded-full text-xs font-semibold bg-brand text-white transition-colors min-h-[40px] truncate">Semua</button>
+                                <button type="button" id="hist-type-MASUK" onclick="setHistoryTypeFilter('MASUK')"
+                                    class="px-2.5 py-2 rounded-full text-xs font-semibold bg-white text-ink hover:bg-brand-soft transition-colors min-h-[40px] truncate">Kasbon Masuk</button>
+                                <button type="button" id="hist-type-KELUAR" onclick="setHistoryTypeFilter('KELUAR')"
+                                    class="px-2.5 py-2 rounded-full text-xs font-semibold bg-white text-ink hover:bg-brand-soft transition-colors min-h-[40px] truncate">Pemakaian</button>
+                            </div>
+                            <div class="flex justify-end">
+                                <span id="history-count" class="text-xs font-medium text-muted">0 catatan</span>
+                            </div>
+                        </div>
+
+                        <!-- Grouped History List -->
+                        <div id="history-transaction-list" class="space-y-4"></div>
+                    </div>
+                </div>
+
+                <!-- ========== TAB: CATAT TRANSAKSI (Behance Top Up Chips + Custom Keypad) ========== -->
+                <div id="view-add"
+                    class="app-tab hidden flex-col flex-1 min-h-0 bg-white overflow-y-auto overscroll-contain scroll-smooth-touch hide-scrollbar view-enter">
+
+                    <!-- Clean White Header -->
+                    <header class="px-5 pt-5 pb-3 flex items-center justify-between shrink-0 border-b border-hairline">
+                        <button type="button" onclick="switchTab('home')" aria-label="Kembali ke beranda"
+                            class="w-11 h-11 rounded-full hover:bg-canvas active:bg-brand-soft text-ink flex items-center justify-center transition-colors">
+                            <i class="fa-solid fa-arrow-left text-base" aria-hidden="true"></i>
+                        </button>
+                        <h2 class="text-base font-bold text-ink">Catat Transaksi</h2>
+                        <div class="w-11" aria-hidden="true"></div>
+                    </header>
+
+                    <form id="tx-form" onsubmit="submitTransaction(event)" class="flex-1 flex flex-col justify-between px-5 pt-4 pb-6 gap-4">
+                        <div class="space-y-4">
+                            <!-- Segmented Type Switcher -->
+                            <div class="grid grid-cols-2 gap-1.5 bg-canvas p-1.5 rounded-full" role="group" aria-label="Pilih jenis transaksi">
+                                <button type="button" id="tab-type-keluar" onclick="setTxType('KELUAR')" aria-pressed="true"
+                                    class="min-h-[44px] rounded-full text-xs font-semibold bg-brand text-white transition-colors">
+                                    Pemakaian
+                                </button>
+                                <button type="button" id="tab-type-masuk" onclick="setTxType('MASUK')" aria-pressed="false"
+                                    class="min-h-[44px] rounded-full text-xs font-semibold text-ink hover:bg-white/70 transition-colors">
+                                    Kasbon Masuk
+                                </button>
+                            </div>
+
+                            <!-- Active Period Reset Hint (shown only for Kasbon Masuk) -->
+                            <div id="kasbon-reset-hint"
+                                class="hidden items-start gap-2.5 px-3.5 py-2.5 rounded-xl bg-brand-mist border border-brand-soft text-xs text-ink leading-relaxed">
+                                <i class="fa-solid fa-circle-info text-brand mt-0.5 shrink-0" aria-hidden="true"></i>
+                                <span>Saldo aktif akan menyesuaikan nominal Kasbon Masuk baru ini. Transaksi lama tetap tersimpan di riwayat.</span>
+                            </div>
+
+                            <!-- Quick Nominal Chips (Behance 4x2 Top Up chip pattern) -->
+                            <div>
+                                <p class="text-xs font-medium text-muted mb-2">Pilih nominal cepat</p>
+                                <div class="grid grid-cols-4 gap-2" id="quick-amount-chips">
+                                    <button type="button" data-amount="10000" onclick="selectQuickAmount(10000)"
+                                        class="quick-chip min-h-[40px] rounded-lg border border-brand text-brand text-xs font-semibold hover:bg-brand-soft transition-colors tabular-nums">10.000</button>
+                                    <button type="button" data-amount="25000" onclick="selectQuickAmount(25000)"
+                                        class="quick-chip min-h-[40px] rounded-lg border border-brand text-brand text-xs font-semibold hover:bg-brand-soft transition-colors tabular-nums">25.000</button>
+                                    <button type="button" data-amount="50000" onclick="selectQuickAmount(50000)"
+                                        class="quick-chip min-h-[40px] rounded-lg border border-brand text-brand text-xs font-semibold hover:bg-brand-soft transition-colors tabular-nums">50.000</button>
+                                    <button type="button" data-amount="100000" onclick="selectQuickAmount(100000)"
+                                        class="quick-chip min-h-[40px] rounded-lg border border-brand text-brand text-xs font-semibold hover:bg-brand-soft transition-colors tabular-nums">100.000</button>
+                                    <button type="button" data-amount="250000" onclick="selectQuickAmount(250000)"
+                                        class="quick-chip min-h-[40px] rounded-lg border border-brand text-brand text-xs font-semibold hover:bg-brand-soft transition-colors tabular-nums">250.000</button>
+                                    <button type="button" data-amount="500000" onclick="selectQuickAmount(500000)"
+                                        class="quick-chip min-h-[40px] rounded-lg border border-brand text-brand text-xs font-semibold hover:bg-brand-soft transition-colors tabular-nums">500.000</button>
+                                    <button type="button" data-amount="1000000" onclick="selectQuickAmount(1000000)"
+                                        class="quick-chip min-h-[40px] rounded-lg border border-brand text-brand text-xs font-semibold hover:bg-brand-soft transition-colors tabular-nums">1.000.000</button>
+                                    <button type="button" data-amount="1500000" onclick="selectQuickAmount(1500000)"
+                                        class="quick-chip min-h-[40px] rounded-lg border border-brand text-brand text-xs font-semibold hover:bg-brand-soft transition-colors tabular-nums">1.500.000</button>
+                                </div>
+                            </div>
+
+                            <!-- Manual Amount Box -->
+                            <div>
+                                <label for="tx_amount" class="block text-xs font-medium text-muted mb-1.5">Nominal transaksi</label>
+                                <div class="flex items-center gap-2 rounded-xl border border-brand bg-canvas px-3.5 py-2.5">
+                                    <span class="text-sm font-semibold text-brand shrink-0">Rp</span>
+                                    <input type="text" id="tx_amount" inputmode="numeric" value="0"
+                                        oninput="handleAmountManualInput(this)"
+                                        class="w-full bg-transparent text-xl font-bold text-ink tabular-nums"
+                                        aria-describedby="tx-form-error">
+                                    <button type="button" onclick="clearKeypadAmount()" aria-label="Reset nominal ke nol"
+                                        class="w-10 h-10 rounded-lg text-muted hover:text-expense hover:bg-white flex items-center justify-center shrink-0 transition-colors">
+                                        <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Note & Date Fields -->
+                            <div class="grid grid-cols-1 gap-3">
+                                <div>
+                                    <label for="tx_note" class="block text-xs font-medium text-muted mb-1.5">Keterangan</label>
+                                    <input type="text" id="tx_note" required
+                                        placeholder="Contoh: Beli konsumsi rapat atau kasbon operasional"
+                                        class="w-full px-3.5 py-3 rounded-xl bg-canvas border border-hairline focus:border-brand text-sm text-ink placeholder:text-muted transition-colors">
+                                </div>
+
+                                <div>
+                                    <label for="tx_date" class="block text-xs font-medium text-muted mb-1.5">Tanggal</label>
+                                    <input type="date" id="tx_date" required
+                                        class="w-full px-3.5 py-3 rounded-xl bg-canvas border border-hairline focus:border-brand text-sm font-medium text-ink transition-colors">
+                                </div>
+                            </div>
+
+                            <!-- Inline Validation Error -->
+                            <div id="tx-form-error" role="alert"
+                                class="hidden items-center gap-2 px-3.5 py-2.5 rounded-xl bg-red-50 text-expense text-xs font-medium">
+                                <i class="fa-solid fa-circle-exclamation shrink-0" aria-hidden="true"></i>
+                                <span id="tx-form-error-text"></span>
+                            </div>
+                        </div>
+
+                        <!-- Submit Pill CTA + Borderless Numeric Keypad -->
+                        <div class="space-y-4 pt-1">
+                            <button type="submit" id="btn-submit-tx" disabled
+                                class="w-full min-h-[48px] rounded-full bg-brand text-white text-sm font-semibold py-3.5 transition-all hover:bg-brand-dark active:scale-[0.99] disabled:bg-canvas disabled:text-muted">
+                                Simpan Transaksi
+                            </button>
+
+                            <div class="grid grid-cols-3 gap-y-1.5 gap-x-3 select-none" role="group" aria-label="Keypad nominal">
+                                <button type="button" onclick="pressKeypad('1')"
+                                    class="h-12 rounded-xl text-lg font-semibold text-ink hover:bg-canvas active:bg-brand-soft active:text-brand transition-colors">1</button>
+                                <button type="button" onclick="pressKeypad('2')"
+                                    class="h-12 rounded-xl text-lg font-semibold text-ink hover:bg-canvas active:bg-brand-soft active:text-brand transition-colors">2</button>
+                                <button type="button" onclick="pressKeypad('3')"
+                                    class="h-12 rounded-xl text-lg font-semibold text-ink hover:bg-canvas active:bg-brand-soft active:text-brand transition-colors">3</button>
+                                <button type="button" onclick="pressKeypad('4')"
+                                    class="h-12 rounded-xl text-lg font-semibold text-ink hover:bg-canvas active:bg-brand-soft active:text-brand transition-colors">4</button>
+                                <button type="button" onclick="pressKeypad('5')"
+                                    class="h-12 rounded-xl text-lg font-semibold text-ink hover:bg-canvas active:bg-brand-soft active:text-brand transition-colors">5</button>
+                                <button type="button" onclick="pressKeypad('6')"
+                                    class="h-12 rounded-xl text-lg font-semibold text-ink hover:bg-canvas active:bg-brand-soft active:text-brand transition-colors">6</button>
+                                <button type="button" onclick="pressKeypad('7')"
+                                    class="h-12 rounded-xl text-lg font-semibold text-ink hover:bg-canvas active:bg-brand-soft active:text-brand transition-colors">7</button>
+                                <button type="button" onclick="pressKeypad('8')"
+                                    class="h-12 rounded-xl text-lg font-semibold text-ink hover:bg-canvas active:bg-brand-soft active:text-brand transition-colors">8</button>
+                                <button type="button" onclick="pressKeypad('9')"
+                                    class="h-12 rounded-xl text-lg font-semibold text-ink hover:bg-canvas active:bg-brand-soft active:text-brand transition-colors">9</button>
+                                <button type="button" onclick="pressKeypad('000')"
+                                    class="h-12 rounded-xl text-sm font-bold text-brand hover:bg-canvas active:bg-brand-soft transition-colors">000</button>
+                                <button type="button" onclick="pressKeypad('0')"
+                                    class="h-12 rounded-xl text-lg font-semibold text-ink hover:bg-canvas active:bg-brand-soft active:text-brand transition-colors">0</button>
+                                <button type="button" onclick="backspaceKeypad()" aria-label="Hapus satu angka"
+                                    class="h-12 rounded-xl text-lg text-ink hover:bg-canvas active:bg-brand-soft transition-colors flex items-center justify-center">
+                                    <i class="fa-solid fa-delete-left" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- ========== VIEW: TRANSACTION SUCCESS (Behance Full-Bleed #6454F0 Celebration Screen) ========== -->
+                <div id="view-success"
+                    class="app-tab hidden flex-col flex-1 min-h-0 brand-hero-surface text-white px-6 py-10 justify-between view-enter">
+                    <div class="relative z-10 flex-1 flex flex-col items-center justify-center text-center">
+                        <div class="w-20 h-20 rounded-full bg-white text-brand flex items-center justify-center mb-6 shadow-float">
+                            <i class="fa-solid fa-check text-3xl" aria-hidden="true"></i>
+                        </div>
+                        <h2 class="text-2xl font-bold text-white">Transaksi Berhasil</h2>
+                        <p id="success-subtitle" class="text-sm text-white mt-2 max-w-xs leading-relaxed">
+                            Catatan telah disimpan ke Google Sheets.
+                        </p>
+
+                        <div class="w-full max-w-xs mt-6 bg-white/15 rounded-2xl p-4 text-left space-y-2">
+                            <div class="flex items-center justify-between gap-2 text-xs">
+                                <span class="text-white">Jenis</span>
+                                <span id="success-type" class="font-semibold text-white">Pemakaian</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 text-xs">
+                                <span class="text-white">Nominal</span>
+                                <span id="success-amount" class="font-bold text-white tabular-nums">Rp 0</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 text-xs">
+                                <span class="text-white">Keterangan</span>
+                                <span id="success-note" class="font-semibold text-white truncate max-w-[170px]">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="relative z-10 space-y-3">
+                        <button type="button" onclick="openAddRecord(currentTxType)"
+                            class="focus-on-brand w-full min-h-[44px] py-2.5 rounded-full text-sm font-semibold text-white hover:bg-white/10 transition-colors">
+                            Catat Transaksi Lainnya
+                        </button>
+                        <button type="button" onclick="switchTab('home')"
+                            class="focus-on-brand w-full min-h-[48px] py-3.5 rounded-full bg-white text-brand text-sm font-semibold hover:bg-brand-mist active:scale-[0.99] transition">
+                            Kembali ke Beranda
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ========== TAB: NOTIFICATIONS / AKTIVITAS (Behance 2-Tab Underline Screen) ========== -->
+                <div id="view-notifications"
+                    class="app-tab hidden flex-col flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-smooth-touch hide-scrollbar view-enter">
+
+                    <header class="bg-white px-5 pt-5 shrink-0 sticky top-0 z-20 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <h2 class="text-base font-bold text-ink">Aktivitas</h2>
+                            <button type="button" onclick="fetchTransactions()" aria-label="Muat ulang aktivitas"
+                                class="w-11 h-11 rounded-full hover:bg-canvas text-brand flex items-center justify-center transition-colors">
+                                <i class="fa-solid fa-rotate text-base" aria-hidden="true"></i>
+                            </button>
+                        </div>
+
+                        <!-- Behance 2-Tab Underline Switcher -->
+                        <div class="grid grid-cols-2 border-b border-hairline" role="tablist" aria-label="Filter aktivitas">
+                            <button type="button" id="notif-tab-ALL" role="tab" aria-selected="true"
+                                onclick="setNotifFilter('ALL')"
+                                class="min-h-[44px] pb-2.5 text-sm font-semibold text-brand border-b-2 border-brand transition-colors">
+                                Semua Aktivitas
+                            </button>
+                            <button type="button" id="notif-tab-MASUK" role="tab" aria-selected="false"
+                                onclick="setNotifFilter('MASUK')"
+                                class="min-h-[44px] pb-2.5 text-sm font-medium text-muted border-b-2 border-transparent hover:text-ink transition-colors">
+                                Kasbon Masuk
+                            </button>
+                        </div>
+                    </header>
+
+                    <div id="notification-list" class="px-5 pt-4 pb-24 space-y-3"></div>
+                </div>
+
+                <!-- ========== TAB: PROFILE / PROFIL (Behance Grouped Menu Cards + #6454F0 Split Strip) ========== -->
+                <div id="view-profile"
+                    class="app-tab hidden flex-col flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-smooth-touch hide-scrollbar view-enter">
+
+                    <header class="bg-white px-5 pt-6 pb-5 text-center shrink-0">
+                        <div class="w-16 h-16 rounded-full bg-brand text-white font-bold text-2xl flex items-center justify-center mx-auto mb-3">
+                            B
+                        </div>
+                        <h2 class="text-lg font-bold text-ink">Brian</h2>
+                        <p class="text-xs text-muted mt-0.5">Pengelola Dompet Kasbon • Google Sheets</p>
+
+                        <!-- Behance Compact #6454F0 Split Wallet Strip -->
+                        <div class="mt-5 brand-hero-surface rounded-2xl p-4 text-white text-left">
+                            <div class="relative z-10 grid grid-cols-2 divide-x divide-white/25 items-center">
+                                <div class="pr-3 min-w-0">
+                                    <p class="text-xs text-white font-normal">Saldo Aktif</p>
+                                    <p id="profile-saldo" class="text-base font-bold text-white tabular-nums truncate mt-0.5">
+                                        <span class="rp-prefix-sm">Rp</span>0
+                                    </p>
+                                </div>
+                                <button type="button" onclick="openHistoryWithFilter('ALL')"
+                                    class="focus-on-brand pl-3 text-left flex items-center justify-between gap-2 rounded-lg py-1 min-h-[44px] hover:bg-white/10 transition-colors">
+                                    <div class="min-w-0">
+                                        <p class="text-xs text-white font-normal">Total Catatan</p>
+                                        <p id="profile-tx-count" class="text-base font-bold text-white tabular-nums mt-0.5">0</p>
+                                    </div>
+                                    <i class="fa-solid fa-chevron-right text-xs text-white shrink-0" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </header>
+
+                    <!-- Grouped Menu Cards -->
+                    <div class="px-5 pt-5 pb-24 space-y-4">
+                        <div class="bg-white rounded-2xl shadow-card overflow-hidden divide-y divide-hairline">
+                            <p class="px-4 pt-3.5 pb-2 text-xs font-semibold text-muted">Keamanan &amp; Data</p>
+
+                            <button type="button" onclick="promptChangePin()"
+                                class="w-full px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-canvas active:bg-brand-mist transition-colors text-left min-h-[52px]">
+                                <span class="flex items-center gap-3 min-w-0">
+                                    <span class="w-9 h-9 rounded-xl bg-brand-soft text-brand flex items-center justify-center shrink-0">
+                                        <i class="fa-solid fa-key text-sm" aria-hidden="true"></i>
+                                    </span>
+                                    <span class="min-w-0">
+                                        <span class="block text-sm font-semibold text-ink">Ganti PIN Akses</span>
+                                        <span class="block text-xs text-muted">Ubah 6 digit PIN aplikasi</span>
+                                    </span>
+                                </span>
+                                <i class="fa-solid fa-chevron-right text-xs text-muted shrink-0" aria-hidden="true"></i>
+                            </button>
+
+                            <button type="button" onclick="fetchTransactions()"
+                                class="w-full px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-canvas active:bg-brand-mist transition-colors text-left min-h-[52px]">
+                                <span class="flex items-center gap-3 min-w-0">
+                                    <span class="w-9 h-9 rounded-xl bg-brand-soft text-brand flex items-center justify-center shrink-0">
+                                        <i class="fa-solid fa-cloud-arrow-down text-sm" aria-hidden="true"></i>
+                                    </span>
+                                    <span class="min-w-0">
+                                        <span class="block text-sm font-semibold text-ink">Sinkronkan Google Sheets</span>
+                                        <span class="block text-xs text-muted">Ambil catatan terbaru dari spreadsheet</span>
+                                    </span>
+                                </span>
+                                <i class="fa-solid fa-chevron-right text-xs text-muted shrink-0" aria-hidden="true"></i>
+                            </button>
+                        </div>
+
+                        <div class="bg-white rounded-2xl shadow-card overflow-hidden divide-y divide-hairline">
+                            <p class="px-4 pt-3.5 pb-2 text-xs font-semibold text-muted">Informasi</p>
+
+                            <button type="button" onclick="switchTab('help')"
+                                class="w-full px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-canvas active:bg-brand-mist transition-colors text-left min-h-[52px]">
+                                <span class="flex items-center gap-3 min-w-0">
+                                    <span class="w-9 h-9 rounded-xl bg-brand-soft text-brand flex items-center justify-center shrink-0">
+                                        <i class="fa-regular fa-circle-question text-sm" aria-hidden="true"></i>
+                                    </span>
+                                    <span class="min-w-0">
+                                        <span class="block text-sm font-semibold text-ink">Pusat Bantuan (FAQ)</span>
+                                        <span class="block text-xs text-muted">Panduan periode kasbon dan penggunaan</span>
+                                    </span>
+                                </span>
+                                <i class="fa-solid fa-chevron-right text-xs text-muted shrink-0" aria-hidden="true"></i>
+                            </button>
+                        </div>
+
+                        <!-- Behance Pill Sign Out CTA -->
+                        <button type="button" onclick="handleLogout()"
+                            class="w-full min-h-[48px] rounded-full bg-brand text-white text-sm font-semibold py-3.5 hover:bg-brand-dark active:scale-[0.99] transition">
+                            Keluar Aplikasi
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ========== VIEW: HELP CENTER / FAQ ========== -->
+                <div id="view-help"
+                    class="app-tab hidden flex-col flex-1 min-h-0 bg-white overflow-y-auto overscroll-contain scroll-smooth-touch hide-scrollbar view-enter">
+
+                    <header class="px-5 pt-5 pb-3.5 border-b border-hairline flex items-center justify-between sticky top-0 bg-white z-20 shrink-0">
+                        <button type="button" onclick="switchTab('profile')" aria-label="Kembali ke profil"
+                            class="w-11 h-11 rounded-full hover:bg-canvas text-ink flex items-center justify-center transition-colors">
+                            <i class="fa-solid fa-arrow-left text-base" aria-hidden="true"></i>
+                        </button>
+                        <h2 class="text-base font-bold text-ink">Pusat Bantuan</h2>
+                        <div class="w-11" aria-hidden="true"></div>
+                    </header>
+
+                    <div class="px-5 pt-5 pb-24 space-y-4">
+                        <div>
+                            <label for="faq-search" class="block text-xs font-medium text-muted mb-1.5">Cari panduan</label>
+                            <input type="search" id="faq-search" oninput="filterFaq()"
+                                placeholder="Ketik kata kunci, misalnya PIN atau saldo"
+                                class="w-full bg-canvas px-4 py-3 rounded-xl text-sm text-ink placeholder:text-muted border border-hairline focus:border-brand transition-colors">
+                        </div>
+
+                        <div id="faq-list" class="space-y-3">
+                            <div class="faq-item rounded-2xl border border-hairline bg-canvas/50 overflow-hidden">
+                                <button type="button" onclick="toggleFaq(this)" aria-expanded="true"
+                                    class="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left min-h-[48px]">
+                                    <span class="text-sm font-semibold text-ink">Bagaimana cara kerja reset saldo saat Kasbon Masuk baru?</span>
+                                    <i class="fa-solid fa-minus text-brand text-xs faq-icon shrink-0" aria-hidden="true"></i>
+                                </button>
+                                <div class="faq-body px-4 pb-4">
+                                    <p class="text-xs text-muted leading-relaxed">Setiap kali Anda mencatat Kasbon Masuk baru, saldo aktif dan total pemakaian otomatis dihitung mulai dari kasbon tersebut. Sisa atau minus periode lama tidak terbawa, namun seluruh riwayat lama tetap tersimpan di tab Riwayat dan Google Sheets.</p>
+                                </div>
+                            </div>
+
+                            <div class="faq-item rounded-2xl border border-hairline bg-canvas/50 overflow-hidden">
+                                <button type="button" onclick="toggleFaq(this)" aria-expanded="false"
+                                    class="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left min-h-[48px]">
+                                    <span class="text-sm font-semibold text-ink">Bagaimana cara mencatat pemakaian harian?</span>
+                                    <i class="fa-solid fa-plus text-muted text-xs faq-icon shrink-0" aria-hidden="true"></i>
+                                </button>
+                                <div class="faq-body hidden px-4 pb-4">
+                                    <p class="text-xs text-muted leading-relaxed">Tekan tombol Pemakaian di kartu Beranda, pilih nominal cepat atau ketik angka lewat keypad, isi keterangan dan tanggal, lalu tekan Simpan Transaksi.</p>
+                                </div>
+                            </div>
+
+                            <div class="faq-item rounded-2xl border border-hairline bg-canvas/50 overflow-hidden">
+                                <button type="button" onclick="toggleFaq(this)" aria-expanded="false"
+                                    class="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left min-h-[48px]">
+                                    <span class="text-sm font-semibold text-ink">Bagaimana cara mengganti PIN akses?</span>
+                                    <i class="fa-solid fa-plus text-muted text-xs faq-icon shrink-0" aria-hidden="true"></i>
+                                </button>
+                                <div class="faq-body hidden px-4 pb-4">
+                                    <p class="text-xs text-muted leading-relaxed">Buka menu Profil lalu pilih Ganti PIN Akses (atau tekan Ubah PIN di Beranda). Masukkan PIN lama dan PIN baru 6 angka, maka sheet Pengaturan akan diperbarui otomatis.</p>
+                                </div>
+                            </div>
+
+                            <div class="faq-item rounded-2xl border border-hairline bg-canvas/50 overflow-hidden">
+                                <button type="button" onclick="toggleFaq(this)" aria-expanded="false"
+                                    class="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left min-h-[48px]">
+                                    <span class="text-sm font-semibold text-ink">Di mana data transaksi disimpan?</span>
+                                    <i class="fa-solid fa-plus text-muted text-xs faq-icon shrink-0" aria-hidden="true"></i>
+                                </button>
+                                <div class="faq-body hidden px-4 pb-4">
+                                    <p class="text-xs text-muted leading-relaxed">Seluruh transaksi disimpan langsung ke sheet Transaksi pada Google Sheets yang terhubung dengan aplikasi ini. Gunakan tombol Sinkron kapan saja untuk memuat ulang data terbaru.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <p id="faq-empty" class="hidden text-center text-xs text-muted py-6">Tidak ada topik bantuan yang cocok dengan kata kunci tersebut.</p>
+                    </div>
+                </div>
+            </main>
+
+            <!-- ========== BEHAVED WHITE 4-ICON BOTTOM NAVIGATION BAR (Behance Top Indicator Bar) ========== -->
+            <nav id="bottom-nav" aria-label="Navigasi utama"
+                class="bg-white rounded-t-2xl shadow-nav border-t border-hairline/70 px-2 pb-[env(safe-area-inset-bottom)] grid grid-cols-4 shrink-0 z-30">
+                <button type="button" onclick="switchTab('home')" data-nav="home" aria-current="page"
+                    class="nav-item relative flex flex-col items-center justify-center gap-1 py-2.5 min-h-[58px] text-brand font-semibold transition-colors">
+                    <span class="nav-indicator absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[3px] rounded-full bg-brand"></span>
+                    <i class="nav-icon fa-solid fa-house text-lg" aria-hidden="true"></i>
+                    <span class="text-[11px] leading-none">Beranda</span>
+                </button>
+
+                <button type="button" onclick="switchTab('history')" data-nav="history"
+                    class="nav-item relative flex flex-col items-center justify-center gap-1 py-2.5 min-h-[58px] text-muted font-medium hover:text-brand transition-colors">
+                    <span class="nav-indicator hidden absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[3px] rounded-full bg-brand"></span>
+                    <i class="nav-icon fa-regular fa-clock text-lg" aria-hidden="true"></i>
+                    <span class="text-[11px] leading-none">Riwayat</span>
+                </button>
+
+                <button type="button" onclick="switchTab('notifications')" data-nav="notifications"
+                    class="nav-item relative flex flex-col items-center justify-center gap-1 py-2.5 min-h-[58px] text-muted font-medium hover:text-brand transition-colors">
+                    <span class="nav-indicator hidden absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[3px] rounded-full bg-brand"></span>
+                    <i class="nav-icon fa-regular fa-bell text-lg" aria-hidden="true"></i>
+                    <span class="text-[11px] leading-none">Aktivitas</span>
+                </button>
+
+                <button type="button" onclick="switchTab('profile')" data-nav="profile"
+                    class="nav-item relative flex flex-col items-center justify-center gap-1 py-2.5 min-h-[58px] text-muted font-medium hover:text-brand transition-colors">
+                    <span class="nav-indicator hidden absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[3px] rounded-full bg-brand"></span>
+                    <i class="nav-icon fa-regular fa-user text-lg" aria-hidden="true"></i>
+                    <span class="text-[11px] leading-none">Profil</span>
+                </button>
+            </nav>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+    <script>
+        let transactions = [];
+        let activeTab = 'home';
+        let currentTxType = 'KELUAR';
+        let keypadRaw = '';
+        let historyPeriodFilter = 'ALL'; // 'ALL' | 'ACTIVE' | 'YYYY-MM'
+        let historyTypeFilter = 'ALL';   // 'ALL' | 'MASUK' | 'KELUAR'
+        let notifFilter = 'ALL';         // 'ALL' | 'MASUK'
+        let isLoadingData = false;
+        let lastLoadError = '';
+
+        const MONTH_NAMES_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('tx_date').valueAsDate = new Date();
+
+            const pinInput = document.getElementById('pin-input');
+            pinInput.addEventListener('input', () => {
+                pinInput.value = pinInput.value.replace(/\D/g, '').slice(0, 6);
+                syncPinVisuals();
+                hideLoginError();
+            });
+
+            pinInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleLogin();
+                }
+            });
+
+            // Keyboard support: Escape closes sub-screens, digits type into active keypad
+            document.addEventListener('keydown', (e) => {
+                if (typeof Swal !== 'undefined' && Swal.isVisible()) return;
+
+                if (e.key === 'Escape') {
+                    if (activeTab === 'add' || activeTab === 'success') {
+                        switchTab('home');
+                    } else if (activeTab === 'help') {
+                        switchTab('profile');
+                    }
+                    return;
+                }
+
+                // Direct digit entry on Add screen when note/date/amount are not focused
+                if (activeTab === 'add') {
+                    const focusedId = document.activeElement ? document.activeElement.id : '';
+                    if (focusedId === 'tx_note' || focusedId === 'tx_date' || focusedId === 'tx_amount') return;
+                    if (/^[0-9]$/.test(e.key)) {
+                        e.preventDefault();
+                        pressKeypad(e.key);
+                    } else if (e.key === 'Backspace') {
+                        e.preventDefault();
+                        backspaceKeypad();
+                    }
+                }
+            });
+        });
+
+        // --- Formatting Helpers ---
+        function formatNumberID(num) {
+            return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.abs(Number(num) || 0));
+        }
+
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0
+            }).format(Number(amount) || 0);
+        }
+
+        function formatSuperscriptRp(amount, smallPrefix = false) {
+            const val = Number(amount) || 0;
+            const sign = val < 0 ? '-' : '';
+            const cls = smallPrefix ? 'rp-prefix-sm' : 'rp-prefix';
+            return `${sign}<span class="${cls}">Rp</span>${formatNumberID(val)}`;
+        }
+
+        function formatThousand(numStr) {
+            if (!numStr) return '0';
+            return numStr.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        }
+
+        function escapeHTML(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function parseTxDate(raw) {
+            const d = new Date(raw);
+            return Number.isNaN(d.getTime()) ? new Date() : d;
+        }
+
+        function getDateGroupKey(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatGroupDateHeading(dateObj) {
+            const today = new Date();
+            const isToday = getDateGroupKey(dateObj) === getDateGroupKey(today);
+            const label = dateObj.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+            return isToday ? `Hari ini, ${label}` : label;
+        }
+
+        function getMonthKey(dateObj) {
+            return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function formatMonthLabel(monthKey) {
+            const [y, m] = monthKey.split('-');
+            const idx = Math.max(0, Math.min(11, parseInt(m, 10) - 1));
+            return `${MONTH_NAMES_ID[idx]} ${y}`;
+        }
+
+        function findLastKasbonIndex() {
+            for (let i = transactions.length - 1; i >= 0; i--) {
+                if (transactions[i].type === 'MASUK') return i;
+            }
+            return -1;
+        }
+
+        // --- PIN Login & Keypad ---
+        function syncPinVisuals() {
+            const val = document.getElementById('pin-input').value;
+            const dots = document.querySelectorAll('.pin-dot');
+            dots.forEach((dot, idx) => {
+                const filled = idx < val.length;
+                dot.classList.toggle('bg-brand', filled);
+                dot.classList.toggle('border-brand', filled);
+                dot.classList.toggle('bg-canvas', !filled);
+                dot.classList.toggle('border-hairline', !filled);
+            });
+            document.getElementById('btn-login-submit').disabled = val.length === 0;
+        }
+
+        function pressPinDigit(digit) {
+            const pinInput = document.getElementById('pin-input');
+            if (pinInput.value.length >= 6) return;
+            pinInput.value += digit;
+            syncPinVisuals();
+            hideLoginError();
+        }
+
+        function backspacePinDigit() {
+            const pinInput = document.getElementById('pin-input');
+            pinInput.value = pinInput.value.slice(0, -1);
+            syncPinVisuals();
+            hideLoginError();
+        }
+
+        function resetPinInput() {
+            const pinInput = document.getElementById('pin-input');
+            pinInput.value = '';
+            syncPinVisuals();
+            hideLoginError();
+        }
+
+        function showLoginError(msg) {
+            const box = document.getElementById('login-error');
+            document.getElementById('login-error-text').innerText = msg;
+            box.classList.remove('hidden');
+            box.classList.add('flex');
+        }
+
+        function hideLoginError() {
+            const box = document.getElementById('login-error');
+            box.classList.add('hidden');
+            box.classList.remove('flex');
+        }
+
+        function handleLogin() {
+            const pin = document.getElementById('pin-input').value.trim();
+            if (!pin) return;
+            hideLoginError();
+
+            const btn = document.getElementById('btn-login-submit');
+            btn.disabled = true;
+            btn.innerText = 'Memeriksa PIN...';
+
+            if (typeof google === 'undefined' || !google.script || !google.script.run) {
+                btn.disabled = false;
+                btn.innerText = 'Masuk ke Dompet Kasbon';
+                showLoginError('Koneksi Google Apps Script tidak tersedia di lingkungan ini.');
+                return;
+            }
+
+            google.script.run
+                .withSuccessHandler(isValid => {
+                    btn.innerText = 'Masuk ke Dompet Kasbon';
+                    if (isValid) {
+                        document.getElementById('login-view').classList.add('hidden');
+                        document.getElementById('app-shell').classList.remove('hidden');
+                        document.getElementById('app-shell').classList.add('flex');
+                        switchTab('home');
+                        fetchTransactions();
+                    } else {
+                        resetPinInput();
+                        showLoginError('PIN yang dimasukkan salah. Silakan coba lagi.');
+                    }
+                })
+                .withFailureHandler(err => {
+                    btn.innerText = 'Masuk ke Dompet Kasbon';
+                    resetPinInput();
+                    showLoginError('Gagal terhubung ke server: ' + (err && err.message ? err.message : 'Coba lagi.'));
+                })
+                .verifyPin(pin);
+        }
+
+        function handleLogout() {
+            const doSignOut = () => {
+                document.getElementById('app-shell').classList.add('hidden');
+                document.getElementById('app-shell').classList.remove('flex');
+                document.getElementById('login-view').classList.remove('hidden');
+                resetPinInput();
+            };
+
+            if (typeof Swal === 'undefined') {
+                if (confirm('Keluar dari Dompet Kasbon?')) doSignOut();
+                return;
+            }
+
+            Swal.fire({
+                title: 'Keluar Aplikasi?',
+                text: 'Anda perlu memasukkan PIN lagi untuk membuka catatan kasbon.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Keluar',
+                cancelButtonText: 'Batal'
+            }).then((res) => {
+                if (res.isConfirmed) doSignOut();
+            });
+        }
+
+        // --- Navigation ---
+        function switchTab(tabName) {
+            activeTab = tabName;
+            document.querySelectorAll('.app-tab').forEach(el => {
+                el.classList.add('hidden');
+                el.classList.remove('flex');
+            });
+
+            const target = document.getElementById(`view-${tabName}`);
+            if (target) {
+                target.classList.remove('hidden');
+                target.classList.add('flex');
+            }
+
+            // Hide bottom nav on full-focus Add Record and Success screens
+            const bottomNav = document.getElementById('bottom-nav');
+            const hideNav = tabName === 'add' || tabName === 'success';
+            bottomNav.classList.toggle('hidden', hideNav);
+            bottomNav.classList.toggle('grid', !hideNav);
+
+            // Sync Behance 4-icon bottom nav active indicator & filled/outline icons
+            const activeNavKey = tabName === 'help' ? 'profile' : tabName;
+            const iconMap = {
+                home: { active: 'fa-solid fa-house', idle: 'fa-solid fa-house' },
+                history: { active: 'fa-solid fa-clock', idle: 'fa-regular fa-clock' },
+                notifications: { active: 'fa-solid fa-bell', idle: 'fa-regular fa-bell' },
+                profile: { active: 'fa-solid fa-user', idle: 'fa-regular fa-user' },
+            };
+
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                const key = btn.getAttribute('data-nav');
+                const isActive = key === activeNavKey;
+                btn.classList.toggle('text-brand', isActive);
+                btn.classList.toggle('font-semibold', isActive);
+                btn.classList.toggle('text-muted', !isActive);
+                btn.classList.toggle('font-medium', !isActive);
+                if (isActive) btn.setAttribute('aria-current', 'page');
+                else btn.removeAttribute('aria-current');
+
+                const indicator = btn.querySelector('.nav-indicator');
+                if (indicator) indicator.classList.toggle('hidden', !isActive);
+
+                const iconEl = btn.querySelector('.nav-icon');
+                if (iconEl && iconMap[key]) {
+                    iconEl.className = `nav-icon ${isActive ? iconMap[key].active : iconMap[key].idle} text-lg`;
+                }
+            });
+
+            if (tabName === 'history') renderHistoryView();
+            if (tabName === 'notifications') renderNotifications();
+        }
+
+        function openHistoryWithFilter(periodKey) {
+            historyPeriodFilter = periodKey;
+            switchTab('history');
+        }
+
+        function openAddRecord(defaultType = 'KELUAR') {
+            setTxType(defaultType);
+            clearKeypadAmount();
+            hideTxFormError();
+            document.getElementById('tx_note').value = '';
+            document.getElementById('tx_date').valueAsDate = new Date();
+            switchTab('add');
+        }
+
+        // --- Fetch Transactions from Google Sheets ---
+        function fetchTransactions() {
+            isLoadingData = true;
+            lastLoadError = '';
+            renderLoadStates();
+
+            if (typeof google === 'undefined' || !google.script || !google.script.run) {
+                isLoadingData = false;
+                lastLoadError = 'Koneksi Google Apps Script tidak tersedia.';
+                renderLoadStates();
+                return;
+            }
+
+            google.script.run
+                .withSuccessHandler(data => {
+                    isLoadingData = false;
+                    lastLoadError = '';
+                    transactions = Array.isArray(data) ? data : [];
+                    updateAllViews();
+                })
+                .withFailureHandler(err => {
+                    isLoadingData = false;
+                    lastLoadError = (err && err.message) ? err.message : 'Gagal mengambil data dari server.';
+                    renderLoadStates();
+                })
+                .getTransactions();
+        }
+
+        function renderLoadStates() {
+            const loadingEl = document.getElementById('home-loading-state');
+            const errorEl = document.getElementById('home-error-state');
+            const emptyEl = document.getElementById('home-empty-state');
+            const listEl = document.getElementById('home-transaction-list');
+
+            if (isLoadingData) {
+                loadingEl.classList.remove('hidden');
+                errorEl.classList.add('hidden');
+                emptyEl.classList.add('hidden');
+                listEl.innerHTML = '';
+                return;
+            }
+
+            loadingEl.classList.add('hidden');
+
+            if (lastLoadError) {
+                document.getElementById('home-error-message').innerText = lastLoadError;
+                errorEl.classList.remove('hidden');
+                emptyEl.classList.add('hidden');
+                listEl.innerHTML = '';
+                return;
+            }
+
+            errorEl.classList.add('hidden');
+        }
+
+        function updateAllViews() {
+            renderLoadStates();
+            updateHomeView();
+            renderHistoryView();
+            renderNotifications();
+        }
+
+        // --- Shared Grouped Transaction List Builder (Behance Date-Grouped White Cards) ---
+        function buildGroupedTransactionsHTML(entries, lastKasbonIndex, activeStartIndex, showPeriodDivider) {
+            const groups = [];
+            let currentGroup = null;
+            let dividerInserted = false;
+
+            entries.forEach(({ tx, index }) => {
+                const isActivePeriod = index >= activeStartIndex;
+                if (showPeriodDivider && !dividerInserted && lastKasbonIndex > 0 && index < lastKasbonIndex) {
+                    dividerInserted = true;
+                    groups.push({ isDivider: true });
+                    currentGroup = null;
+                }
+
+                const dateObj = parseTxDate(tx.date);
+                const key = getDateGroupKey(dateObj);
+                if (!currentGroup || currentGroup.key !== key) {
+                    currentGroup = {
+                        isDivider: false,
+                        key,
+                        heading: formatGroupDateHeading(dateObj),
+                        items: []
+                    };
+                    groups.push(currentGroup);
+                }
+                currentGroup.items.push({ tx, index, isActivePeriod, isActiveKasbon: index === lastKasbonIndex });
+            });
+
+            return groups.map(group => {
+                if (group.isDivider) {
+                    return `
+                        <div class="flex items-center gap-3 py-1">
+                            <div class="flex-1 h-px bg-hairline"></div>
+                            <span class="px-3 py-1 rounded-full bg-white text-[11px] font-semibold text-muted">
+                                Periode Sebelumnya
+                            </span>
+                            <div class="flex-1 h-px bg-hairline"></div>
+                        </div>
+                    `;
+                }
+
+                const rowsHTML = group.items.map(({ tx, isActivePeriod, isActiveKasbon }) => {
+                    const amountVal = Number(tx.amount) || 0;
+                    const isMasuk = tx.type === 'MASUK';
+                    const iconClass = isMasuk ? 'fa-wallet' : 'fa-bag-shopping';
+                    const sign = isMasuk ? '+' : '-';
+                    const amountColor = isMasuk ? 'text-brand' : 'text-expense';
+                    const rowOpacity = isActivePeriod ? '' : 'opacity-70';
+                    const activeTag = isActiveKasbon
+                        ? '<span class="inline-block ml-1.5 px-2 py-0.5 rounded-md bg-brand-soft text-brand-dark text-[10px] font-semibold">Kasbon Aktif</span>'
+                        : '';
+                    const timeStr = tx.timestamp
+                        ? parseTxDate(tx.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+                        : (isMasuk ? 'Kasbon Masuk' : 'Pemakaian');
+
+                    return `
+                        <div class="flex items-center justify-between gap-3 py-3.5 ${rowOpacity}">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-11 h-11 rounded-xl bg-brand text-white flex items-center justify-center shrink-0">
+                                    <i class="fa-solid ${iconClass} text-sm" aria-hidden="true"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-semibold text-ink truncate">${escapeHTML(tx.note)}</p>
+                                    <p class="text-xs text-muted mt-0.5 flex items-center flex-wrap">
+                                        <span>${timeStr} • ${isMasuk ? 'Masuk' : 'Keluar'}</span>${activeTag}
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <p class="text-sm font-bold tabular-nums ${amountColor}">
+                                    ${sign}Rp ${formatNumberID(amountVal)}
+                                </p>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div>
+                        <p class="text-xs font-medium text-muted mb-2">${group.heading}</p>
+                        <div class="bg-white rounded-2xl px-4 shadow-card divide-y divide-hairline">
+                            ${rowsHTML}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- Home Dashboard Render ---
+        function updateHomeView() {
+            let totalMasuk = 0;
+            let totalKeluar = 0;
+            const listEl = document.getElementById('home-transaction-list');
+            const emptyEl = document.getElementById('home-empty-state');
+            const saldoEl = document.getElementById('lbl-saldo');
+            const periodeInfoEl = document.getElementById('lbl-periode-info');
+            const notifDot = document.getElementById('notif-dot');
+
+            const lastKasbonIndex = findLastKasbonIndex();
+            const activeStartIndex = lastKasbonIndex !== -1 ? lastKasbonIndex : 0;
+
+            if (!transactions || transactions.length === 0) {
+                listEl.innerHTML = '';
+                if (!isLoadingData && !lastLoadError) emptyEl.classList.remove('hidden');
+                periodeInfoEl.innerText = 'Belum ada transaksi tercatat';
+                notifDot.classList.add('hidden');
+            } else {
+                emptyEl.classList.add('hidden');
+                notifDot.classList.remove('hidden');
+
+                if (lastKasbonIndex !== -1) {
+                    const activeDateStr = parseTxDate(transactions[lastKasbonIndex].date)
+                        .toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+                    periodeInfoEl.innerText = `Periode aktif sejak ${activeDateStr}`;
+                } else {
+                    periodeInfoEl.innerText = 'Belum ada Kasbon Masuk tercatat';
+                }
+
+                // Calculate active period totals (resets on latest Kasbon Masuk)
+                for (let i = activeStartIndex; i < transactions.length; i++) {
+                    const tx = transactions[i];
+                    const amt = Number(tx.amount) || 0;
+                    if (tx.type === 'MASUK') totalMasuk += amt;
+                    else if (tx.type === 'KELUAR') totalKeluar += amt;
+                }
+
+                // Show latest 8 entries on Home (full list in History tab)
+                const recentEntries = [];
+                for (let i = transactions.length - 1; i >= 0 && recentEntries.length < 8; i--) {
+                    recentEntries.push({ tx: transactions[i], index: i });
+                }
+
+                listEl.innerHTML = buildGroupedTransactionsHTML(recentEntries, lastKasbonIndex, activeStartIndex, true);
+            }
+
+            const saldo = totalMasuk - totalKeluar;
+            saldoEl.innerHTML = formatSuperscriptRp(saldo, false);
+            document.getElementById('profile-saldo').innerHTML = formatSuperscriptRp(saldo, true);
+            document.getElementById('profile-tx-count').innerText = `${transactions.length} catatan`;
+
+            document.getElementById('lbl-total-masuk').innerText = formatCurrency(totalMasuk);
+            document.getElementById('lbl-total-keluar').innerText = formatCurrency(totalKeluar);
+
+            // Usage percentage progress bar for active period
+            const pct = totalMasuk > 0
+                ? Math.min(100, Math.max(0, Math.round((totalKeluar / totalMasuk) * 100)))
+                : (totalKeluar > 0 ? 100 : 0);
+            document.getElementById('lbl-usage-pct').innerText = saldo < 0 ? 'Melebihi kasbon' : `${pct}% terpakai`;
+            const barFill = document.getElementById('usage-bar-fill');
+            barFill.style.width = `${pct}%`;
+            barFill.classList.toggle('bg-expense', saldo < 0);
+            barFill.classList.toggle('bg-brand', saldo >= 0);
+            document.getElementById('usage-progress-bar').setAttribute('aria-valuenow', String(pct));
+        }
+
+        // --- History Tab (Month Pill Strip + #6454F0 Summary Banner + Search) ---
+        function toggleHistorySearch() {
+            const panel = document.getElementById('history-search-panel');
+            const btn = document.getElementById('btn-toggle-search');
+            const isHidden = panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !isHidden);
+            btn.setAttribute('aria-expanded', String(isHidden));
+            if (isHidden) {
+                document.getElementById('history-search').focus();
+            }
+        }
+
+        function clearHistorySearch() {
+            const input = document.getElementById('history-search');
+            input.value = '';
+            renderHistoryView();
+            input.focus();
+        }
+
+        function setHistoryPeriodFilter(periodKey) {
+            historyPeriodFilter = periodKey;
+            renderHistoryView();
+        }
+
+        function setHistoryTypeFilter(type) {
+            historyTypeFilter = type;
+            ['ALL', 'MASUK', 'KELUAR'].forEach(key => {
+                const btn = document.getElementById(`hist-type-${key}`);
+                const active = key === type;
+                btn.classList.toggle('bg-brand', active);
+                btn.classList.toggle('text-white', active);
+                btn.classList.toggle('bg-white', !active);
+                btn.classList.toggle('text-ink', !active);
+            });
+            renderHistoryView();
+        }
+
+        function resetHistoryFilters() {
+            historyPeriodFilter = 'ALL';
+            setHistoryTypeFilter('ALL');
+            document.getElementById('history-search').value = '';
+            renderHistoryView();
+        }
+
+        function renderHistoryView() {
+            const stripEl = document.getElementById('history-month-strip');
+            const listEl = document.getElementById('history-transaction-list');
+            const lastKasbonIndex = findLastKasbonIndex();
+            const activeStartIndex = lastKasbonIndex !== -1 ? lastKasbonIndex : 0;
+
+            // Collect real months present in transactions (newest first)
+            const monthSet = [];
+            for (let i = transactions.length - 1; i >= 0; i--) {
+                const mk = getMonthKey(parseTxDate(transactions[i].date));
+                if (!monthSet.includes(mk)) monthSet.push(mk);
+            }
+
+            if (historyPeriodFilter !== 'ALL' && historyPeriodFilter !== 'ACTIVE' && !monthSet.includes(historyPeriodFilter)) {
+                historyPeriodFilter = 'ALL';
+            }
+
+            const pills = [
+                { key: 'ALL', label: 'Semua' },
+                { key: 'ACTIVE', label: 'Periode Aktif' },
+                ...monthSet.map(mk => ({ key: mk, label: formatMonthLabel(mk) }))
+            ];
+
+            stripEl.innerHTML = pills.map(p => {
+                const isActive = p.key === historyPeriodFilter;
+                const cls = isActive
+                    ? 'bg-brand text-white font-semibold'
+                    : 'text-muted hover:text-ink font-medium';
+                return `
+                    <button type="button" role="tab" aria-selected="${isActive}" onclick="setHistoryPeriodFilter('${p.key}')"
+                        class="px-4 py-2 rounded-full text-xs whitespace-nowrap transition-colors min-h-[40px] ${cls}">
+                        ${p.label}
+                    </button>
+                `;
+            }).join('');
+
+            const query = (document.getElementById('history-search').value || '').trim().toLowerCase();
+            let sumMasuk = 0;
+            let sumKeluar = 0;
+            const filtered = [];
+
+            for (let i = transactions.length - 1; i >= 0; i--) {
+                const tx = transactions[i];
+                const isActivePeriod = i >= activeStartIndex;
+                const mk = getMonthKey(parseTxDate(tx.date));
+
+                if (historyPeriodFilter === 'ACTIVE' && !isActivePeriod) continue;
+                if (historyPeriodFilter !== 'ALL' && historyPeriodFilter !== 'ACTIVE' && mk !== historyPeriodFilter) continue;
+                if (historyTypeFilter !== 'ALL' && tx.type !== historyTypeFilter) continue;
+                if (query && !String(tx.note || '').toLowerCase().includes(query)) continue;
+
+                const amt = Number(tx.amount) || 0;
+                if (tx.type === 'MASUK') sumMasuk += amt;
+                else if (tx.type === 'KELUAR') sumKeluar += amt;
+
+                filtered.push({ tx, index: i });
+            }
+
+            document.getElementById('history-sum-masuk').innerHTML = formatSuperscriptRp(sumMasuk, true);
+            document.getElementById('history-sum-keluar').innerHTML = formatSuperscriptRp(sumKeluar, true);
+            document.getElementById('history-count').innerText = `${filtered.length} catatan`;
+
+            if (filtered.length === 0) {
+                const hasActiveFilter = historyPeriodFilter !== 'ALL' || historyTypeFilter !== 'ALL' || query !== '';
+                listEl.innerHTML = `
+                    <div class="bg-white rounded-2xl p-6 shadow-card text-center space-y-3">
+                        <div class="w-11 h-11 mx-auto rounded-xl bg-brand-soft text-brand flex items-center justify-center">
+                            <i class="fa-regular fa-folder-open text-base" aria-hidden="true"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-ink">${hasActiveFilter ? 'Tidak ada transaksi yang cocok' : 'Belum ada transaksi'}</p>
+                            <p class="text-xs text-muted mt-1">${hasActiveFilter ? 'Coba ubah bulan, jenis transaksi, atau kata kunci pencarian.' : 'Mulai catat kasbon masuk atau pemakaian harian.'}</p>
+                        </div>
+                        ${hasActiveFilter
+                            ? '<button type="button" onclick="resetHistoryFilters()" class="px-5 py-2.5 rounded-full bg-brand text-white text-xs font-semibold min-h-[44px]">Reset Filter</button>'
+                            : '<button type="button" onclick="openAddRecord(\'MASUK\')" class="px-5 py-2.5 rounded-full bg-brand text-white text-xs font-semibold min-h-[44px]">Catat Transaksi</button>'}
+                    </div>
+                `;
+                return;
+            }
+
+            const showDivider = historyPeriodFilter === 'ALL' && historyTypeFilter === 'ALL' && query === '';
+            listEl.innerHTML = buildGroupedTransactionsHTML(filtered, lastKasbonIndex, activeStartIndex, showDivider);
+        }
+
+        // --- Notifications / Aktivitas ---
+        function setNotifFilter(mode) {
+            notifFilter = mode;
+            ['ALL', 'MASUK'].forEach(key => {
+                const btn = document.getElementById(`notif-tab-${key}`);
+                const active = key === mode;
+                btn.setAttribute('aria-selected', String(active));
+                btn.classList.toggle('text-brand', active);
+                btn.classList.toggle('font-semibold', active);
+                btn.classList.toggle('border-brand', active);
+                btn.classList.toggle('text-muted', !active);
+                btn.classList.toggle('font-medium', !active);
+                btn.classList.toggle('border-transparent', !active);
+            });
+            renderNotifications();
+        }
+
+        function renderNotifications() {
+            const container = document.getElementById('notification-list');
+            const items = [...transactions]
+                .reverse()
+                .filter(tx => notifFilter === 'ALL' || tx.type === 'MASUK')
+                .slice(0, 15);
+
+            if (items.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-6 shadow-card text-center space-y-2.5">
+                        <div class="w-11 h-11 rounded-xl bg-brand-soft text-brand flex items-center justify-center mx-auto">
+                            <i class="fa-regular fa-bell text-base" aria-hidden="true"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-ink">Belum ada aktivitas</p>
+                        <p class="text-xs text-muted">Setiap catatan kasbon masuk dan pemakaian akan tampil di sini.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = items.map(tx => {
+                const isMasuk = tx.type === 'MASUK';
+                const title = isMasuk ? 'Kasbon Masuk Tercatat' : 'Pemakaian Tercatat';
+                const icon = isMasuk ? 'fa-wallet' : 'fa-check';
+                const amountVal = Number(tx.amount) || 0;
+                const dateStr = parseTxDate(tx.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+                const amtColor = isMasuk ? 'text-brand' : 'text-expense';
+
+                return `
+                    <article class="bg-white rounded-2xl p-4 shadow-card flex items-start gap-3.5">
+                        <div class="w-11 h-11 rounded-xl bg-brand text-white flex items-center justify-center shrink-0">
+                            <i class="fa-solid ${icon} text-sm" aria-hidden="true"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-start justify-between gap-2">
+                                <h3 class="text-sm font-semibold text-ink leading-snug">${title}</h3>
+                                <span class="text-[11px] font-medium text-muted shrink-0">${dateStr}</span>
+                            </div>
+                            <p class="text-xs text-muted mt-1 leading-relaxed">
+                                <span class="font-medium text-ink">${escapeHTML(tx.note)}</span> sebesar
+                                <span class="font-semibold tabular-nums ${amtColor}">${formatCurrency(amountVal)}</span> tersimpan di Google Sheets.
+                            </p>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        // --- Add Record, Quick Chips & Custom Keypad ---
+        function setTxType(type) {
+            currentTxType = type;
+            const btnKeluar = document.getElementById('tab-type-keluar');
+            const btnMasuk = document.getElementById('tab-type-masuk');
+            const hint = document.getElementById('kasbon-reset-hint');
+
+            const isKeluar = type === 'KELUAR';
+            btnKeluar.setAttribute('aria-pressed', String(isKeluar));
+            btnMasuk.setAttribute('aria-pressed', String(!isKeluar));
+
+            btnKeluar.className = isKeluar
+                ? 'min-h-[44px] rounded-full text-xs font-semibold bg-brand text-white transition-colors'
+                : 'min-h-[44px] rounded-full text-xs font-semibold text-ink hover:bg-white/70 transition-colors';
+
+            btnMasuk.className = !isKeluar
+                ? 'min-h-[44px] rounded-full text-xs font-semibold bg-brand text-white transition-colors'
+                : 'min-h-[44px] rounded-full text-xs font-semibold text-ink hover:bg-white/70 transition-colors';
+
+            hint.classList.toggle('hidden', isKeluar);
+            hint.classList.toggle('flex', !isKeluar);
+        }
+
+        function syncAmountUI() {
+            const amountNum = parseInt(keypadRaw || '0', 10);
+            document.getElementById('tx_amount').value = formatThousand(keypadRaw);
+            document.getElementById('btn-submit-tx').disabled = !(amountNum > 0);
+
+            document.querySelectorAll('.quick-chip').forEach(chip => {
+                const chipVal = parseInt(chip.getAttribute('data-amount'), 10);
+                const selected = chipVal === amountNum;
+                chip.classList.toggle('bg-brand', selected);
+                chip.classList.toggle('text-white', selected);
+                chip.classList.toggle('text-brand', !selected);
+            });
+            hideTxFormError();
+        }
+
+        function selectQuickAmount(val) {
+            keypadRaw = String(val);
+            syncAmountUI();
+        }
+
+        function handleAmountManualInput(inputEl) {
+            const digits = inputEl.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 11);
+            keypadRaw = digits;
+            syncAmountUI();
+        }
+
+        function pressKeypad(val) {
+            if (keypadRaw.length >= 11) return;
+            if (keypadRaw === '' && (val === '0' || val === '000')) return;
+            keypadRaw = (keypadRaw + val).slice(0, 11);
+            syncAmountUI();
+        }
+
+        function backspaceKeypad() {
+            keypadRaw = keypadRaw.slice(0, -1);
+            syncAmountUI();
+        }
+
+        function clearKeypadAmount() {
+            keypadRaw = '';
+            syncAmountUI();
+        }
+
+        function showTxFormError(msg) {
+            const box = document.getElementById('tx-form-error');
+            document.getElementById('tx-form-error-text').innerText = msg;
+            box.classList.remove('hidden');
+            box.classList.add('flex');
+        }
+
+        function hideTxFormError() {
+            const box = document.getElementById('tx-form-error');
+            box.classList.add('hidden');
+            box.classList.remove('flex');
+        }
+
+        function submitTransaction(e) {
+            e.preventDefault();
+            const type = currentTxType;
+            const date = document.getElementById('tx_date').value;
+            const note = document.getElementById('tx_note').value.trim();
+            const amount = parseInt(keypadRaw || '0', 10);
+
+            if (isNaN(amount) || amount <= 0) {
+                showTxFormError('Masukkan nominal lebih besar dari Rp 0.');
+                return;
+            }
+            if (!note) {
+                showTxFormError('Harap isi keterangan transaksi terlebih dahulu.');
+                document.getElementById('tx_note').focus();
+                return;
+            }
+            if (!date) {
+                showTxFormError('Harap pilih tanggal transaksi.');
+                return;
+            }
+
+            const submitBtn = document.getElementById('btn-submit-tx');
+            submitBtn.disabled = true;
+            submitBtn.innerText = 'Menyimpan...';
+
+            if (typeof google === 'undefined' || !google.script || !google.script.run) {
+                submitBtn.disabled = false;
+                submitBtn.innerText = 'Simpan Transaksi';
+                showTxFormError('Koneksi Google Apps Script tidak tersedia.');
+                return;
+            }
+
+            google.script.run
+                .withSuccessHandler(() => {
+                    submitBtn.innerText = 'Simpan Transaksi';
+                    document.getElementById('success-type').innerText = type === 'MASUK' ? 'Kasbon Masuk' : 'Pemakaian';
+                    document.getElementById('success-amount').innerText = formatCurrency(amount);
+                    document.getElementById('success-note').innerText = note;
+                    document.getElementById('success-subtitle').innerText = type === 'MASUK'
+                        ? 'Kasbon baru tercatat dan saldo aktif telah disesuaikan.'
+                        : 'Pemakaian berhasil dicatat ke Google Sheets.';
+                    switchTab('success');
+                    fetchTransactions();
+                })
+                .withFailureHandler(err => {
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = 'Simpan Transaksi';
+                    showTxFormError('Gagal menyimpan: ' + (err && err.message ? err.message : 'Coba lagi.'));
+                })
+                .saveTransaction(type, date, note, amount);
+        }
+
+        // --- Help Center FAQ ---
+        function toggleFaq(btn) {
+            const item = btn.closest('.faq-item');
+            const body = item.querySelector('.faq-body');
+            const icon = item.querySelector('.faq-icon');
+            const willOpen = body.classList.contains('hidden');
+
+            btn.setAttribute('aria-expanded', String(willOpen));
+            body.classList.toggle('hidden', !willOpen);
+            icon.classList.toggle('fa-plus', !willOpen);
+            icon.classList.toggle('fa-minus', willOpen);
+            icon.classList.toggle('text-brand', willOpen);
+            icon.classList.toggle('text-muted', !willOpen);
+        }
+
+        function filterFaq() {
+            const q = document.getElementById('faq-search').value.toLowerCase().trim();
+            let visibleCount = 0;
+            document.querySelectorAll('.faq-item').forEach(item => {
+                const match = q === '' || item.innerText.toLowerCase().includes(q);
+                item.classList.toggle('hidden', !match);
+                if (match) visibleCount++;
+            });
+            document.getElementById('faq-empty').classList.toggle('hidden', visibleCount > 0);
+        }
+
+        // --- Change PIN ---
+        async function promptChangePin() {
+            if (typeof Swal === 'undefined') return;
+
+            const { value: formValues } = await Swal.fire({
+                title: 'Ganti PIN Akses',
+                html:
+                    '<label for="swal-old-pin" style="display:block;text-align:left;font-size:12px;color:#5C606B;margin:0 auto 4px;width:86%;">PIN Lama (6 angka)</label>' +
+                    '<input id="swal-old-pin" class="swal2-input text-center tracking-[0.3em] font-bold" type="password" placeholder="••••••" maxlength="6" inputmode="numeric" style="width:86%;margin:0 auto 12px;">' +
+                    '<label for="swal-new-pin" style="display:block;text-align:left;font-size:12px;color:#5C606B;margin:0 auto 4px;width:86%;">PIN Baru (6 angka)</label>' +
+                    '<input id="swal-new-pin" class="swal2-input text-center tracking-[0.3em] font-bold" type="password" placeholder="••••••" maxlength="6" inputmode="numeric" style="width:86%;margin:0 auto;">',
+                focusConfirm: false,
+                showCancelButton: true,
+                confirmButtonText: 'Simpan PIN',
+                cancelButtonText: 'Batal',
+                preConfirm: () => {
+                    const oldPin = document.getElementById('swal-old-pin').value.replace(/\D/g, '');
+                    const newPin = document.getElementById('swal-new-pin').value.replace(/\D/g, '');
+                    if (oldPin.length !== 6 || newPin.length !== 6) {
+                        Swal.showValidationMessage('Masukkan 6 angka lengkap untuk PIN lama dan PIN baru.');
+                        return false;
+                    }
+                    return { oldPin, newPin };
+                }
+            });
+
+            if (formValues) {
+                Swal.fire({ title: 'Menyimpan PIN...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                google.script.run
+                    .withSuccessHandler(() => {
+                        Swal.fire('Berhasil', 'PIN akses berhasil diperbarui.', 'success');
+                    })
+                    .withFailureHandler(err => {
+                        Swal.fire('Gagal', err && err.message ? err.message : 'Tidak dapat mengubah PIN.', 'error');
+                    })
+                    .changePin(formValues.oldPin, formValues.newPin);
+            }
+        }
+    </script>
+</body>
+
+</html>
